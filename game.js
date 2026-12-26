@@ -3,7 +3,7 @@
   const toastNode = document.querySelector('#toast');
   let W=innerWidth,H=innerHeight,DPR=1, mode='home', previousMode='home', buttons=[], toastTimer;
   const storeKey='chibi-raid-save-v1';
-  let save={coins:240,gems:80,cores:0,level:1,skin:false,wins:0,battleXp:0,battleVip:false,battleClaimed:[],losses:0,rivalWins:0,ownedSkins:['Azul']};
+  let save={coins:240,gems:80,cores:0,level:1,skin:false,wins:0,battleXp:0,battleVip:false,battleClaimed:[],losses:0,rivalWins:0,ownedSkins:['Azul'],fishCollection:[]};
   try { save={...save,...JSON.parse(localStorage.getItem(storeKey)||'{}')}; } catch {}
   const persist=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
   const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -36,12 +36,36 @@
   function backButton(){button('back','ATRÁS · Menú',24,22,146,44,'ghost')}
   let selectedMode='rapid',gacha=null,gachaDrag=false,gachaRot=0,gachaLastX=0;
   const gachaTable=[
-    {name:'Común',weight:48,color:'#9fb1c8',fish:['Tiburón Azul','Pez Dardo','Cangrejo Marino']},
-    {name:'Raro',weight:28,color:'#59b8e8',fish:['Tiburón Coral','Pez Espada','Pez Globo']},
-    {name:'Épico',weight:13,color:'#b87cff',fish:['SHARKSTAR','Tiburón Neón','Mantarraya Lunar']},
-    {name:'Legendario',weight:7,color:'#ffb45c',fish:['Rey de las Profundidades','Dragón Marino','Tritón Dorado']},
-    {name:'Mítico',weight:3,color:'#ff668d',fish:['Fénix Abisal','Kraken Bebé','Sirena Cósmica']},
-    {name:'Celestial',weight:1,color:'#77f4d4',fish:['Pez Estelar Primordial','Dragón Aurora','Oráculo Marino']}
+    {name:'Común',weight:48,color:'#9fb1c8',fish:[
+      {id:'com-azul',name:'Tiburón Azul',damage:26,speed:210,color:'#54c9dd',accent:'#82e5ee',pattern:'simple'},
+      {id:'com-dardo',name:'Pez Dardo',damage:28,speed:218,color:'#77a7c7',accent:'#c5f36b',pattern:'rayas'},
+      {id:'com-cangrejo',name:'Cangrejo Marino',damage:30,speed:202,color:'#89a8bb',accent:'#ff9e78',pattern:'pinzas'}
+    ]},
+    {name:'Raro',weight:28,color:'#59b8e8',fish:[
+      {id:'rar-coral',name:'Tiburón Coral',damage:34,speed:224,color:'#51d9da',accent:'#ff7180',pattern:'coral'},
+      {id:'rar-espada',name:'Pez Espada',damage:38,speed:228,color:'#61b8ec',accent:'#d9f2ff',pattern:'espada'},
+      {id:'rar-globo',name:'Pez Globo',damage:36,speed:220,color:'#79dbc8',accent:'#d8ef73',pattern:'espinas'}
+    ]},
+    {name:'Épico',weight:13,color:'#b87cff',fish:[
+      {id:'epi-sharkstar',name:'SHARKSTAR',damage:44,speed:238,color:'#a77cff',accent:'#ffd266',pattern:'estrellas'},
+      {id:'epi-neon',name:'Tiburón Neón',damage:46,speed:242,color:'#7a64d8',accent:'#39f7cf',pattern:'neon'},
+      {id:'epi-mantarraya',name:'Mantarraya Lunar',damage:42,speed:246,color:'#9c83ff',accent:'#d7d9ff',pattern:'luna'}
+    ]},
+    {name:'Legendario',weight:7,color:'#ffb45c',fish:[
+      {id:'leg-rey',name:'Rey de las Profundidades',damage:54,speed:252,color:'#e9a84f',accent:'#ffe69a',pattern:'corona'},
+      {id:'leg-dragon',name:'Dragón Marino',damage:58,speed:258,color:'#d96d54',accent:'#f7c86d',pattern:'escalas'},
+      {id:'leg-triton',name:'Tritón Dorado',damage:56,speed:255,color:'#f2bd62',accent:'#72dce8',pattern:'tridente'}
+    ]},
+    {name:'Mítico',weight:3,color:'#ff668d',fish:[
+      {id:'mit-fenix',name:'Fénix Abisal',damage:68,speed:268,color:'#d94e78',accent:'#ffb35c',pattern:'llamas'},
+      {id:'mit-kraken',name:'Kraken Bebé',damage:72,speed:262,color:'#9a57c9',accent:'#ef82ad',pattern:'tentáculos'},
+      {id:'mit-sirena',name:'Sirena Cósmica',damage:70,speed:266,color:'#c860a2',accent:'#80ebd8',pattern:'sirena'}
+    ]},
+    {name:'Celestial',weight:1,color:'#77f4d4',fish:[
+      {id:'cel-primordial',name:'Pez Estelar Primordial',damage:86,speed:282,color:'#64d8c5',accent:'#fff4a8',pattern:'celeste'},
+      {id:'cel-aurora',name:'Dragón Aurora',damage:92,speed:276,color:'#76cfe3',accent:'#ee98ff',pattern:'aurora'},
+      {id:'cel-oraculo',name:'Oráculo Marino',damage:89,speed:290,color:'#87e8bf',accent:'#fff7cc',pattern:'oraculo'}
+    ]}
   ];
   let audioContext=null;
   function initAudio(){try{if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')audioContext.resume()}catch{}}
@@ -52,19 +76,30 @@
   }
   let gachaSpinTimer=0;
   function rollGacha(){let roll=Math.random()*gachaTable.reduce((sum,r)=>sum+r.weight,0);let category=gachaTable[0];for(const r of gachaTable){if(roll<r.weight){category=r;break}roll-=r.weight}const fish=category.fish[Math.floor(Math.random()*category.fish.length)];return {category,fish}}
+  function getEquippedFish(){const id=save.equippedFish;for(const category of gachaTable){const fish=category.fish.find(f=>f.id===id);if(fish)return {category,fish}}return null}
+  function drawFishPattern(fish,x,y,scale){if(!fish)return;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha=.9;ctx.fillStyle=fish.accent;const pattern=fish.pattern;
+    if(pattern==='rayas'||pattern==='espada'||pattern==='neon'){for(let i=-12;i<=12;i+=8){ctx.fillRect(i,-17,3,34)}}
+    else if(pattern==='espinas'||pattern==='escalas'||pattern==='llamas'||pattern==='tentáculos'||pattern==='aurora'){for(let i=0;i<12;i++){let a=i*Math.PI/6,t=i%2?2.5:5;ctx.beginPath();ctx.arc(Math.cos(a)*20,Math.sin(a)*18,t,0,Math.PI*2);ctx.fill()}}
+    else if(pattern==='coral'||pattern==='tridente'||pattern==='sirena'){ctx.strokeStyle=fish.accent;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-8,-18);ctx.lineTo(-8,-30);ctx.lineTo(-16,-36);ctx.moveTo(-8,-30);ctx.lineTo(0,-38);ctx.stroke()}
+    else if(pattern==='estrellas'||pattern==='luna'||pattern==='celeste'||pattern==='oraculo'){for(let i=0;i<5;i++){let a=i*Math.PI*2/5,px=Math.cos(a)*15,py=Math.sin(a)*12;ctx.beginPath();ctx.moveTo(px,py-5);ctx.lineTo(px+2,py-1);ctx.lineTo(px+6,py);ctx.lineTo(px+2,py+2);ctx.lineTo(px,py+6);ctx.lineTo(px-2,py+2);ctx.lineTo(px-6,py);ctx.lineTo(px-2,py-1);ctx.closePath();ctx.fill()}}
+    else if(pattern==='corona'||pattern==='pinzas'){ctx.fillRect(-10,-29,20,5);ctx.beginPath();ctx.moveTo(-10,-29);ctx.lineTo(-10,-36);ctx.lineTo(-5,-31);ctx.lineTo(0,-38);ctx.lineTo(5,-31);ctx.lineTo(10,-36);ctx.lineTo(10,-29);ctx.fill()}
+    else {ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill()}
+    ctx.restore()
+  }
+  function renderFish(x,y,scale,angle,variant,particles=true){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);ctx.fillStyle=variant?.color||'#54c9dd';ctx.beginPath();ctx.ellipse(0,0,27,21,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-34,-12);ctx.lineTo(-31,0);ctx.lineTo(-34,12);ctx.closePath();ctx.fill();ctx.fillStyle='#d5fbf4';ctx.beginPath();ctx.ellipse(6,7,17,11,0,0,Math.PI);ctx.fill();ctx.fillStyle='#328ea9';ctx.beginPath();ctx.moveTo(-8,-16);ctx.lineTo(1,-32);ctx.lineTo(11,-15);ctx.closePath();ctx.fill();ctx.fillStyle='#172139';ctx.beginPath();ctx.arc(13,-6,3,0,0,Math.PI*2);ctx.fill();ctx.restore();drawFishPattern(variant,x,y,scale);if(particles&&variant){ctx.save();ctx.translate(x,y);ctx.globalAlpha=.7;for(let i=0;i<10;i++){let a=i*Math.PI*2/10+performance.now*.0002,r=35+i%3*7;ctx.fillStyle=variant.accent;ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,variant.pattern==='celeste'||variant.pattern==='oraculo'?2.2:1.4,0,Math.PI*2);ctx.fill()}ctx.restore()}}
   function gachaSpinTick(){if(gacha?.phase==='spin'&&performance.now()-gacha.lastTone>120){gacha.lastTone=performance.now();gachaTone('spin')}}
   function drawHome(){buttons=[];bg();currency();
     const mobile=W<720, left=mobile?24:Math.max(48,W*.085), contentW=mobile?W-48:W*.45, titleY=mobile?H*.15:H*.25;
     text('CHIBI',left,titleY,16,'#c5f36b',800);text('RAID',left+82,titleY,16,'#78dce7',800);text('EVO ARENA',left,titleY+53,Math.min(55,W*.066), '#f8f9ff',800);text('Entra. Consigue núcleos. Escapa.',left,titleY+91, mobile?14:16,'#9ba8bd',600);
     // hero spotlight
     const hx=mobile?W*.5:W*.73, hy=mobile?H*.48:H*.51, hs=mobile?1.32:1.75;
-    ctx.fillStyle='#c5f36b12';ctx.beginPath();ctx.ellipse(hx,hy+20,hs*70,hs*50,0,0,Math.PI*2);ctx.fill();for(let i=0;i<12;i++){let a=i*Math.PI/6+performance.now()*.00025;ctx.fillStyle=i%2?'#c5f36b':'#6de3ea';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(hx+Math.cos(a)*hs*91,hy+Math.sin(a)*hs*51,2.4,0,7);ctx.fill()}ctx.globalAlpha=1;shark(hx,hy,hs,Math.sin(performance.now()*.001)*.06);text('SNEAKY  •  NIVEL '+save.level,hx,hy+hs*48,12,'#c5f36b',800,'center');
+    ctx.fillStyle='#c5f36b12';ctx.beginPath();ctx.ellipse(hx,hy+20,hs*70,hs*50,0,0,Math.PI*2);ctx.fill();for(let i=0;i<12;i++){let a=i*Math.PI/6+performance.now()*.00025;ctx.fillStyle=i%2?'#c5f36b':'#6de3ea';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(hx+Math.cos(a)*hs*91,hy+Math.sin(a)*hs*51,2.4,0,7);ctx.fill()}ctx.globalAlpha=1;const equipped=getEquippedFish();equipped?renderFish(hx,hy,hs,Math.sin(performance.now()*.001)*.06,equipped.fish,true):shark(hx,hy,hs,Math.sin(performance.now()*.001)*.06);text(equipped?.fish.name||('SNEAKY  •  NIVEL '+save.level),hx,hy+hs*48,12,equipped?.fish.accent||'#c5f36b',800,'center');
     if(mobile){let bw=Math.min(250,W-48),bx=(W-bw)/2,by=H*.62;button('modeRapid',selectedMode==='rapid'?'● 3V3 RÁPIDO': '  3V3 RÁPIDO',bx,by,bw*.32,44,selectedMode==='rapid'?'primary':'ghost');button('modeRoyal',selectedMode==='royal'?'● BAT. REAL': '  BAT. REAL',bx+bw*.34,by,bw*.32,44,selectedMode==='royal'?'primary':'ghost');button('modeDefense',selectedMode==='defense'?'● DEFENSA': '  DEFENSA',bx+bw*.68,by,bw*.32,44,selectedMode==='defense'?'primary':'ghost');button('play','⚡  JUGAR',bx,by+58,bw,54,'primary',selectedMode==='rapid'?'PARTIDA RÁPIDA':selectedMode==='royal'?'15 JUGADORES · BOT':'COOPERATIVO');button('evolve','Evolucionar',bx,by+126,(bw-10)/2,46,'ghost');button('shop','Tienda',bx+(bw+10)/2,by+126,(bw-10)/2,46,'ghost');button('friends','♧ Sala con amigos',bx,by+184,bw,44,'ghost');button('battlePass','Pase de Batalla',bx,by+238,bw,42,'ghost');text(`${save.cores} núcleos guardados   ·   ${save.wins} escapes`,W/2,by+302,12,'#8e9bb2',600,'center')}
     else{const mw=contentW*.69;button('modeRapid',selectedMode==='rapid'?'● 3V3 RÁPIDO':'  3V3 RÁPIDO',left,titleY+133,mw*.31,42,selectedMode==='rapid'?'primary':'ghost');button('modeRoyal',selectedMode==='royal'?'● BAT. REAL':'  BAT. REAL',left+mw*.34,titleY+133,mw*.31,42,selectedMode==='royal'?'primary':'ghost');button('modeDefense',selectedMode==='defense'?'● DEFENSA':'  DEFENSA',left+mw*.68,titleY+133,mw*.32,42,selectedMode==='defense'?'primary':'ghost');button('play','⚡  JUGAR',left,titleY+184,mw,58,'primary',selectedMode==='rapid'?'PARTIDA RÁPIDA':selectedMode==='royal'?'BATTLE ROYALE · 15 JUGADORES':'DEFENSa COOPERATIVA');button('friends','♧  Sala con amigos',left,titleY+254,mw,52,'ghost');button('evolve','Evolucionar',left,titleY+319,contentW*.32,48,'ghost');button('shop','Tienda',left+contentW*.36,titleY+319,contentW*.33,48,'ghost');button('battlePass','Pase de Batalla',left,titleY+379,mw,46,'ghost');text(`${save.cores} núcleos guardados   ·   ${save.wins} escapes exitosos`,left,titleY+440,13,'#8e9bb2',600)}
     box(22,H-38,9,9,'#c5f36b',5);text('TEMPORADA 01  ·  CAOS CÓSMICO',39,H-33,10,'#64728a',700);
   }
   function drawEvolve(){buttons=[];bg();currency();backButton();header('Evoluciona tu tiburón','Cada nivel aumenta su tamaño, energía y poder de mordisco.');
-    const mobile=W<700,cx=mobile?W/2:W*.35,cy=mobile?H*.37:H*.53,sc=mobile?.98:1.55;shark(cx,cy,sc,0);
+    const mobile=W<700,cx=mobile?W/2:W*.35,cy=mobile?H*.37:H*.53,sc=mobile?.98:1.55;const equipped=getEquippedFish();equipped?renderFish(cx,cy,sc,0,equipped.fish,true):shark(cx,cy,sc,0);
     const x=mobile?24:W*.57,y=mobile?H*.54:H*.24,w=mobile?W-48:Math.min(450,W*.36);panel(x,y,w,mobile?H*.40:390);
     text('RUTA DE EVOLUCIÓN',x+24,y+31,11,'#8e9bb2',800);text(`NIVEL ${save.level}`,x+24,y+70,29,'#f8f9ff',800);badge(save.level>=3?'NIVEL MÁXIMO':'SIGUIENTE: NIVEL '+(save.level+1),x+24,y+91,w-48,save.level>=3?'#c5f36b':'#82e5ee');
     text('PODER DE ATAQUE',x+24,y+146,11,'#8290a8',700);text(`${100+save.level*25}%`,x+w-24,y+146,14,'#f8f9fc',800,'right');box(x+24,y+162,w-48,8,'#2a3447',4);box(x+24,y+162,(w-48)*Math.min(save.level/3,1),8,'#c5f36b',4);
@@ -83,8 +118,8 @@
     panel(cx-(mobile?W*.44:310),cy-(mobile?170:220),mobile?W*.88:620,mobile?340:440);
     if(spin){const duration=3600,progress=clamp(elapsedSpin/duration,0,1),angle=elapsedSpin*.018*(1-progress*.92),labels=gachaTable.map(r=>r.name.toUpperCase());
       gachaSpinTick();ctx.save();ctx.translate(cx,cy-24);ctx.rotate(angle);for(let i=0;i<12;i++){const a=i*Math.PI/6,r=gachaTable[i%gachaTable.length];ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,mobile?105:150,a,a+Math.PI/6);ctx.closePath();ctx.fillStyle=i%2?'#293650':'#35435c';ctx.fill();ctx.strokeStyle=r.color+'55';ctx.stroke();ctx.save();ctx.rotate(a+Math.PI/12);text(labels[i%labels.length],mobile?72:104,0,mobile?8:10,r.color,800,'center');ctx.restore()}ctx.restore();ctx.fillStyle='#c5f36b';ctx.beginPath();ctx.moveTo(cx,cy-142);ctx.lineTo(cx-12,cy-163);ctx.lineTo(cx+12,cy-163);ctx.closePath();ctx.fill();text('ABRIENDO HUEVO…',cx,cy+112,13,'#c5f36b',800,'center');
-      if(elapsedSpin>=duration){gacha.phase='reveal';gacha.start=performance.now();save.coins+=60;save.battleXp+=20;grantPassRewards();persist();gachaTone(gacha.category.name==='Celestial'?'celestial':'reveal');}
-    }else if(gacha){const result=gacha.category||gachaTable[0],rarity=result.name,fish=gacha.fish||'Pez Misterioso',spinAngle=gachaRot+Math.sin(performance.now()*.001)*.08;ctx.save();ctx.translate(cx,cy-23);ctx.rotate(spinAngle);const squash=.42+Math.abs(Math.cos(spinAngle))*.58;ctx.scale(squash,1);ctx.fillStyle=result.color+'22';ctx.beginPath();ctx.ellipse(0,0,106,106,0,0,7);ctx.fill();shark(0,0,2.15,0,3,true);ctx.restore();text(fish,cx,cy+111,rarity==='Celestial'||rarity==='Mítico'?21:23,result.color,800,'center');text(`${rarity} · +60 monedas · +20 XP de pase`,cx,cy+139,12,'#aab6c9',600,'center');badge(rarity.toUpperCase(),cx-70,cy-174,140,result.color);button('gachaDone','¡Genial!',cx-115,cy+170,230,46,'primary');text('Arrastra aquí para girar el premio',cx,cy-195,11,'#7f8da4',600,'center')}
+      if(elapsedSpin>=duration){gacha.phase='reveal';gacha.start=performance.now();save.coins+=60;save.battleXp+=20;save.fishCollection=save.fishCollection||[];if(!save.fishCollection.includes(gacha.fish.id))save.fishCollection.push(gacha.fish.id);save.equippedFish=gacha.fish.id;grantPassRewards();persist();gachaTone(gacha.category.name==='Celestial'?'celestial':'reveal');}
+    }else if(gacha){const result=gacha.category||gachaTable[0],rarity=result.name,fish=gacha.fish||gachaTable[0].fish[0],spinAngle=gachaRot+Math.sin(performance.now()*.001)*.08;ctx.save();ctx.translate(cx,cy-23);ctx.rotate(spinAngle);const squash=.42+Math.abs(Math.cos(spinAngle))*.58;ctx.scale(squash,1);ctx.fillStyle=result.color+'22';ctx.beginPath();ctx.ellipse(0,0,106,106,0,0,7);ctx.fill();renderFish(0,0,2.15,0,fish,true);ctx.restore();text(fish.name,cx,cy+111,rarity==='Celestial'||rarity==='Mítico'?21:23,result.color,800,'center');text(`${rarity} · Daño ${fish.damage} · Velocidad ${fish.speed}`,cx,cy+139,12,'#aab6c9',600,'center');text('+60 monedas · +20 XP de pase',cx,cy+158,11,'#7f8da4',600,'center');badge(rarity.toUpperCase(),cx-70,cy-174,140,result.color);button('gachaDone','¡Genial!',cx-115,cy+170,230,46,'primary');text('Arrastra aquí para girar el premio',cx,cy-195,11,'#7f8da4',600,'center')}
   }
   function drawBattlePass(){buttons=[];bg();currency();backButton();header('Pase de Batalla','Juega partidas para ganar XP y desbloquear recompensas de temporada.');
     const mobile=W<700,w=mobile?W-40:Math.min(700,W-80),x=(W-w)/2,y=mobile?H*.20:H*.26,h=mobile?H*.62:390;panel(x,y,w,h);const xp=save.battleXp||0,level=Math.floor(xp/100)+1,progress=(xp%100)/100;
@@ -110,13 +145,13 @@
   function nearBush(x,y){return bushes.some(b=>Math.hypot(x-b.x,y-b.y)<b.r*.75)}
   function blocked(x,y,r){for(const q of walls){const cx=clamp(x,q.x,q.x+q.w),cy=clamp(y,q.y,q.y+q.h);if(Math.hypot(x-cx,y-cy)<r)return true}return false}
   function particlesAt(x,y,color,n=9){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),sp=rand(30,170);particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.25,.65),max:.65,color,r:rand(2,5)})}}
-  function shoot(){if(player.fireCD>0)return;player.fireCD=.24;let target=null,dist=600;for(const b of bots){let d=Math.hypot(b.x-player.x,b.y-player.y);if(!b.dead&&d<dist){dist=d;target=b}}for(const c of crates){let d=Math.hypot(c.x-player.x,c.y-player.y);if(d<dist){dist=d;target=c}}if(target){player.angle=Math.atan2(target.y-player.y,target.x-player.x)}let a=player.angle;shots.push({x:player.x+Math.cos(a)*26,y:player.y+Math.sin(a)*26,vx:Math.cos(a)*540,vy:Math.sin(a)*540,life:.85,owner:'hero',damage:25});particlesAt(player.x+Math.cos(a)*25,player.y+Math.sin(a)*25,'#d7f878',3)}
+  function shoot(){if(player.fireCD>0)return;player.fireCD=.24;let target=null,dist=600;for(const b of bots){let d=Math.hypot(b.x-player.x,b.y-player.y);if(!b.dead&&d<dist){dist=d;target=b}}for(const c of crates){let d=Math.hypot(c.x-player.x,c.y-player.y);if(d<dist){dist=d;target=c}}if(target){player.angle=Math.atan2(target.y-player.y,target.x-player.x)}let a=player.angle,equipped=getEquippedFish(),damage=equipped?.fish.damage||25;shots.push({x:player.x+Math.cos(a)*26,y:player.y+Math.sin(a)*26,vx:Math.cos(a)*540,vy:Math.sin(a)*540,life:.85,owner:'hero',damage});particlesAt(player.x+Math.cos(a)*25,player.y+Math.sin(a)*25,equipped?.fish.accent||'#d7f878',3)}
   function dash(){if(player.dashCD>0||phase!=='playing')return;player.dash=.22;player.dashCD=4.2;player.invuln=.34;let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy){ax=joy.dx;ay=joy.dy}if(!ax&&!ay){ax=Math.cos(player.angle);ay=Math.sin(player.angle)}let l=Math.hypot(ax,ay)||1;player.vx=ax/l*690;player.vy=ay/l*690;player.angle=Math.atan2(ay,ax);particlesAt(player.x,player.y,'#c5f36b',12)}
   function grantPassRewards(){save.battleClaimed=save.battleClaimed||[];[[100,'coins',50],[200,'gems',20],[300,'skin',1]].forEach(([at,type,amount],i)=>{if(save.battleXp>=at&&!save.battleClaimed.includes(i)){save.battleClaimed.push(i);if(type==='coins')save.coins+=amount;else if(type==='gems')save.gems+=amount;else if(!save.ownedSkins.includes('Abisal')){save.ownedSkins.push('Abisal');save.skin=true}toast(`¡Recompensa del pase desbloqueada: ${type==='skin'?'Skin abisal':`+${amount} ${type}`}!`)}})}
   function endGame(won,leave=false){if(phase!=='playing')return;phase=won?'won':'lost';abandoned=leave;save.battleXp=(save.battleXp||0)+(won?70:leave?10:25)+Math.floor(elapsed/3);grantPassRewards();if(won){save.cores+=player.cores;save.coins+=35+player.cores*4;save.wins++;persist();particlesAt(player.x,player.y,'#c5f36b',42);toast(`¡Escape perfecto! +${35+player.cores*4} monedas`)}else{save.losses=(save.losses||0)+1;if(leave){const awarded=bots.filter(b=>!b.dead&&b.team!=='ally').length;save.rivalWins=(save.rivalWins||0)+awarded;save.lastAbandon={mode:matchMode,opponentVictories:awarded,at:Date.now()};persist();toast(`Abandono: derrota automática. Victoria para ${awarded} rivales.`)}else{persist();toast(`¡Incursión perdida! ${player.cores} núcleos quedaron atrás.`)}}}
   function updateGame(dt){if(phase!=='playing')return;elapsed+=dt;player.fireCD=Math.max(0,player.fireCD-dt);player.dashCD=Math.max(0,player.dashCD-dt);player.invuln=Math.max(0,player.invuln-dt);
     let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy){ax=joy.dx;ay=joy.dy}let mag=Math.hypot(ax,ay);if(mag>1){ax/=mag;ay/=mag}if(mag>.1){player.angle=Math.atan2(ay,ax)}
-    if(player.dash>0){player.dash-=dt;player.x+=player.vx*dt;player.y+=player.vy*dt;if(player.dash<=0){player.vx=0;player.vy=0}}else{let speed=210*(player.dashCD>0?1:1);player.x+=ax*speed*dt;player.y+=ay*speed*dt}
+    if(player.dash>0){player.dash-=dt;player.x+=player.vx*dt;player.y+=player.vy*dt;if(player.dash<=0){player.vx=0;player.vy=0}}else{let equipped=getEquippedFish(),speed=equipped?.fish.speed||210;player.x+=ax*speed*dt;player.y+=ay*speed*dt}
     player.x=clamp(player.x,35,arena.w-35);player.y=clamp(player.y,35,arena.h-35);if(blocked(player.x,player.y,player.r)){player.x-=ax*210*dt;player.y-=ay*210*dt}
     if(fireHeld||keys[' ']||keys.j)shoot();if(dashHeld||keys.e||keys.k){dashHeld=false;dash()}
     bots.forEach(b=>{if(b.dead||b.team==='ally')return;let dx=player.x-b.x,dy=player.y-b.y,d=Math.hypot(dx,dy)||1;b.angle=Math.atan2(dy,dx);if(nearBush(player.x,player.y)&&d>100)return;if(d>205){let nx=b.x+dx/d*b.speed*dt,ny=b.y+dy/d*b.speed*dt;if(!blocked(nx,ny,b.r)){b.x=nx;b.y=ny}}b.cd-=dt;if(d<470&&b.cd<=0){b.cd=rand(1.05,1.7);shots.push({x:b.x+Math.cos(b.angle)*22,y:b.y+Math.sin(b.angle)*22,vx:Math.cos(b.angle)*310,vy:Math.sin(b.angle)*310,life:1.55,owner:'bot',damage:12})}});
@@ -141,7 +176,7 @@
     shots.forEach(s=>{ctx.fillStyle=s.owner==='hero'?'#d9fb83':'#ff8290';ctx.shadowBlur=9;ctx.shadowColor=ctx.fillStyle;ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.fill();ctx.shadowBlur=0});
     bots.forEach(b=>{if(b.dead)return;ctx.fillStyle='#142333';ctx.beginPath();ctx.ellipse(b.x,b.y+15,24,10,0,0,7);ctx.fill();ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.fillStyle='#ffe1d5';ctx.beginPath();ctx.arc(b.x+6,b.y-4,4,0,7);ctx.fill();ctx.fillStyle='#182437';ctx.beginPath();ctx.arc(b.x+7,b.y-4,2,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x+14,b.y);ctx.lineTo(b.x+27,b.y);ctx.stroke();box(b.x-23,b.y-31,46,6,'#522e3d',3);box(b.x-23,b.y-31,46*Math.max(b.hp,0)/b.maxHp,6,b.team==='ally'?'#65e1dc':'#ff7781',3);if(b.team==='ally')text('ALIADO',b.x,b.y-43,8,'#9af2ec',800,'center')});
     particles.forEach(p=>{ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()});ctx.globalAlpha=1;
-    if(player.invuln<=0||Math.floor(performance.now()/90)%2===0)shark(player.x,player.y,1+player.growthLevel*.12,player.angle,Math.min(3,save.level+player.growthLevel));
+    if(player.invuln<=0||Math.floor(performance.now()/90)%2===0){const equipped=getEquippedFish();equipped?renderFish(player.x,player.y,1+player.growthLevel*.12,player.angle,equipped.fish,true):shark(player.x,player.y,1+player.growthLevel*.12,player.angle,Math.min(3,save.level+player.growthLevel));}
     ctx.restore();
     // match HUD
     box(14,14,174,64,'#141d2be8',16,'#ffffff14');text('☄  '+player.cores,32,39,22,'#d8f278',800);text('NÚCLEOS',34,61,10,'#9aa8b6',800);box(222,27,Math.min(W-440,320),12,'#273248',7);box(222,27,Math.max(3,Math.min(W-440,320)*player.hp/player.maxHp),12,player.hp>35?'#c5f36b':'#ff6977',7);text('♥ '+Math.max(0,Math.ceil(player.hp))+'%',222,56,11,'#d9e1eb',700);box(222,66,Math.min(W-440,320),5,'#273248',3);box(222,66,Math.max(2,Math.min(W-440,320)*player.growth/100),5,'#69d18c',3);
