@@ -3,7 +3,7 @@
   const toastNode = document.querySelector('#toast');
   let W=innerWidth,H=innerHeight,DPR=1, mode='home', previousMode='home', buttons=[], toastTimer;
   const storeKey='chibi-raid-save-v1';
-  let save={coins:240,gems:80,cores:0,level:1,skin:false,wins:0};
+  let save={coins:240,gems:80,cores:0,level:1,skin:false,wins:0,battleXp:0,battleVip:false,ownedSkins:['Azul']};
   try { save={...save,...JSON.parse(localStorage.getItem(storeKey)||'{}')}; } catch {}
   const persist=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
   const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -34,14 +34,15 @@
   function header(title,subtitle=''){text(title,28,40,26,'#f8f9ff',800);if(subtitle)text(subtitle,30,68,13,'#8e9bb2',500);}
   function currency(){box(W-227,20,96,39,'#202a3c',13);text('●',W-211,40,13,'#f4c95d',800,'center');text(save.coins,W-194,40,15,'#f8f9fc',800);box(W-121,20,96,39,'#202a3c',13);text('✦',W-105,40,14,'#a991ff',800,'center');text(save.gems,W-88,40,15,'#f8f9fc',800)}
   function backButton(){button('back','← Volver',24,22,112,42,'ghost')}
+  let selectedMode='rapid',gacha=null,gachaDrag=false,gachaRot=0,gachaLastX=0;
   function drawHome(){buttons=[];bg();currency();
     const mobile=W<720, left=mobile?24:Math.max(48,W*.085), contentW=mobile?W-48:W*.45, titleY=mobile?H*.15:H*.25;
     text('CHIBI',left,titleY,16,'#c5f36b',800);text('RAID',left+82,titleY,16,'#78dce7',800);text('EVO ARENA',left,titleY+53,Math.min(55,W*.066), '#f8f9ff',800);text('Entra. Consigue núcleos. Escapa.',left,titleY+91, mobile?14:16,'#9ba8bd',600);
     // hero spotlight
     const hx=mobile?W*.5:W*.73, hy=mobile?H*.48:H*.51, hs=mobile?1.32:1.75;
     ctx.fillStyle='#c5f36b12';ctx.beginPath();ctx.ellipse(hx,hy+20,hs*70,hs*50,0,0,Math.PI*2);ctx.fill();for(let i=0;i<12;i++){let a=i*Math.PI/6+performance.now()*.00025;ctx.fillStyle=i%2?'#c5f36b':'#6de3ea';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(hx+Math.cos(a)*hs*91,hy+Math.sin(a)*hs*51,2.4,0,7);ctx.fill()}ctx.globalAlpha=1;shark(hx,hy,hs,Math.sin(performance.now()*.001)*.06);text('SNEAKY  •  NIVEL '+save.level,hx,hy+hs*48,12,'#c5f36b',800,'center');
-    if(mobile){let bw=Math.min(250,W-48),bx=(W-bw)/2,by=H*.65;button('play','⚡  JUGAR',bx,by,bw,54,'primary','PARTIDA RÁPIDA');button('evolve','Evolucionar',bx,by+68,(bw-10)/2,46,'ghost');button('shop','Tienda',bx+(bw+10)/2,by+68,(bw-10)/2,46,'ghost');button('friends','♧ Sala con amigos',bx,by+126,bw,44,'ghost');text(`${save.cores} núcleos guardados   ·   ${save.wins} escapes`,W/2,by+194,12,'#8e9bb2',600,'center')}
-    else{button('play','⚡  JUGAR',left,titleY+133,contentW*.69,58,'primary','PARTIDA RÁPIDA');button('friends','♧  Sala con amigos',left,titleY+204,contentW*.69,52,'ghost');button('evolve','Evolucionar',left,titleY+269,contentW*.32,48,'ghost');button('shop','Tienda',left+contentW*.36,titleY+269,contentW*.33,48,'ghost');text(`${save.cores} núcleos guardados   ·   ${save.wins} escapes exitosos`,left,titleY+346,13,'#8e9bb2',600)}
+    if(mobile){let bw=Math.min(250,W-48),bx=(W-bw)/2,by=H*.62;button('modeRapid',selectedMode==='rapid'?'● 3V3 RÁPIDO': '  3V3 RÁPIDO',bx,by,bw*.32,44,selectedMode==='rapid'?'primary':'ghost');button('modeRoyal',selectedMode==='royal'?'● BAT. REAL': '  BAT. REAL',bx+bw*.34,by,bw*.32,44,selectedMode==='royal'?'primary':'ghost');button('modeDefense',selectedMode==='defense'?'● DEFENSA': '  DEFENSA',bx+bw*.68,by,bw*.32,44,selectedMode==='defense'?'primary':'ghost');button('play','⚡  JUGAR',bx,by+58,bw,54,'primary',selectedMode==='rapid'?'PARTIDA RÁPIDA':selectedMode==='royal'?'15 JUGADORES · BOT':'COOPERATIVO');button('evolve','Evolucionar',bx,by+126,(bw-10)/2,46,'ghost');button('shop','Tienda',bx+(bw+10)/2,by+126,(bw-10)/2,46,'ghost');button('friends','♧ Sala con amigos',bx,by+184,bw,44,'ghost');button('battlePass','Pase de Batalla',bx,by+238,bw,42,'ghost');text(`${save.cores} núcleos guardados   ·   ${save.wins} escapes`,W/2,by+302,12,'#8e9bb2',600,'center')}
+    else{const mw=contentW*.69;button('modeRapid',selectedMode==='rapid'?'● 3V3 RÁPIDO':'  3V3 RÁPIDO',left,titleY+133,mw*.31,42,selectedMode==='rapid'?'primary':'ghost');button('modeRoyal',selectedMode==='royal'?'● BAT. REAL':'  BAT. REAL',left+mw*.34,titleY+133,mw*.31,42,selectedMode==='royal'?'primary':'ghost');button('modeDefense',selectedMode==='defense'?'● DEFENSA':'  DEFENSA',left+mw*.68,titleY+133,mw*.32,42,selectedMode==='defense'?'primary':'ghost');button('play','⚡  JUGAR',left,titleY+184,mw,58,'primary',selectedMode==='rapid'?'PARTIDA RÁPIDA':selectedMode==='royal'?'BATTLE ROYALE · 15 JUGADORES':'DEFENSa COOPERATIVA');button('friends','♧  Sala con amigos',left,titleY+254,mw,52,'ghost');button('evolve','Evolucionar',left,titleY+319,contentW*.32,48,'ghost');button('shop','Tienda',left+contentW*.36,titleY+319,contentW*.33,48,'ghost');button('battlePass','Pase de Batalla',left,titleY+379,mw,46,'ghost');text(`${save.cores} núcleos guardados   ·   ${save.wins} escapes exitosos`,left,titleY+440,13,'#8e9bb2',600)}
     box(22,H-38,9,9,'#c5f36b',5);text('TEMPORADA 01  ·  CAOS CÓSMICO',39,H-33,10,'#64728a',700);
   }
   function drawEvolve(){buttons=[];bg();currency();backButton();header('Evoluciona tu tiburón','Cada nivel aumenta su tamaño, energía y poder de mordisco.');
@@ -54,7 +55,7 @@
     button('evolveNow',save.level>=3?'Nivel máximo':'Evolucionar  ↗',x+24,y+(mobile?H*.28:270),w-48,48,save.level>=3?'ghost':'primary');
     text('Los núcleos se guardan al escapar; se pierden al caer.',x+24,y+(mobile?H*.36:345),11,'#697790',500);
   }
-  function drawShop(){buttons=[];bg();currency();backButton();header('Tienda','Cosméticos y sorpresas para tu próxima incursión.');const mobile=W<720;const gap=16,cw=mobile?W-48:Math.min(300,(W-100)/3),ch=mobile?116:330,total=mobile?ch*3+gap*2:cw*3+gap*2,startX=mobile?24:(W-total)/2,startY=mobile?H*.19:H*.29;
+  function drawShop(){buttons=[];bg();currency();backButton();header('Tienda','Cosméticos y sorpresas para tu próxima incursión.');const mobile=W<720;const gap=16,cw=mobile?W-48:Math.min(260,(W-100)/4),ch=mobile?116:330,total=mobile?ch*4+gap*3:cw*4+gap*3,startX=mobile?24:(W-total)/2,startY=mobile?H*.19:H*.29;
     const cards=[['HUEVO MISTERIOSO','Una sorpresa cósmica.','🥚','100 monedas','egg','#f3c35c'],['SKIN DORADA','Brilla en la arena.','✦','50 gemas','skin','#a991ff'],['ANUNCIO DE APOYO','Recompensa gratuita.','▶','Ver anuncio · +50','ad','#77d8d6']];
     cards.forEach((c,i)=>{let x=mobile?startX:startX+i*(cw+gap),y=mobile?startY+i*(ch+gap):startY;panel(x,y,cw,ch);if(mobile){text(c[2],x+34,y+ch/2,36,c[5],800,'center');text(c[0],x+65,y+27,13,'#f8f9fc',800);text(c[1],x+65,y+50,11,'#8390a6',500);button(c[4],c[3],x+cw-132,y+ch/2-20,116,40,c[4]==='ad'?'primary':'ghost')}else{text(c[2],x+cw/2,y+80,48,c[5],800,'center');text(c[0],x+cw/2,y+143,15,'#f8f9fc',800,'center');text(c[1],x+cw/2,y+169,12,'#8390a6',500,'center');button(c[4],c[3],x+24,y+ch-76,cw-48,48,c[4]==='ad'?'primary':'ghost')}});
     if(!mobile)text('Los objetos cosméticos son solo visuales y no dan ventaja.',W/2,H*.83,12,'#75829a',500,'center');
