@@ -332,6 +332,8 @@ function fishMesh(color=0xffaa36,boss=false){
   return g;
 }
 let player, enemies=[],projectiles=[],particles=[],wave=1,lives=3,kills=0,playing=false,lastShot=0,boss=null,aimAngle=0;
+// Dirección visual persistente del joystick: al soltarlo, el pez conserva la última orientación.
+let joystickDirection={x:0,z:-1};
 const abilityLevels={power:0,rapid:0,swift:0,guard:0};let guardCharges=0,abilityPending=false;
 const GAME_PREFS_KEY='fishblast-game-v1';let autoAttack=true;try{autoAttack=JSON.parse(localStorage.getItem(GAME_PREFS_KEY)||'{}').autoAttack!==false}catch{}
 let roomSocket=null,roomCode=null,roomPlayerId=null,roomAction=null,lastNetworkState=0;const remotePlayers=new Map();
@@ -862,7 +864,26 @@ window.FishBlastAudio=GameAudio;
 document.getElementById('play').onclick=start;document.getElementById('restart').onclick=start;
  const menuToast=document.getElementById('menuToast');let toastTimer;document.querySelectorAll('[data-tip]').forEach(button=>button.addEventListener('click',()=>{menuToast.textContent=button.dataset.tip;menuToast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>menuToast.classList.remove('show'),1800)}));
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.03),t=clock.elapsedTime;if(playing){let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;let mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.y;const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}const swiftSpeed=.14*Math.pow(1.12,abilityLevels.swift);player.position.x+=mx*swiftSpeed;player.position.z+=mz*swiftSpeed;player.position.x=THREE.MathUtils.clamp(player.position.x,-17,17);player.position.z=THREE.MathUtils.clamp(player.position.z,-17,17);if(len>.05){aimAngle=Math.atan2(mx,mz);player.rotation.y=aimAngle}else if(enemies.length){const target=enemies.reduce((a,b)=>a.group.position.distanceToSquared(player.position)<b.group.position.distanceToSquared(player.position)?a:b);aimAngle=Math.atan2(target.group.position.x-player.position.x,target.group.position.z-player.position.z);player.rotation.y=aimAngle}player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.sin(t*4)*.04;if(autoAttack)shoot();if(roomCode&&roomSocket?.readyState===WebSocket.OPEN&&performance.now()-lastNetworkState>80){roomSocket.send(JSON.stringify({type:'state',x:player.position.x,z:player.position.z,ry:player.rotation.y}));lastNetworkState=performance.now()}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.03),t=clock.elapsedTime;if(playing){let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
+let mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.y;
+const len=Math.hypot(mx,mz);
+if(len>1){mx/=len;mz/=len}
+const swiftSpeed=.14*Math.pow(1.12,abilityLevels.swift);
+player.position.x+=mx*swiftSpeed;
+player.position.z+=mz*swiftSpeed;
+player.position.x=THREE.MathUtils.clamp(player.position.x,-17,17);
+player.position.z=THREE.MathUtils.clamp(player.position.z,-17,17);
+if(len>.05){
+  // El modelo mira por su eje +X; el joystick/teclado lo convierte directamente en esa dirección.
+  joystickDirection={x:mx,z:mz};
+  aimAngle=Math.atan2(mx,mz);
+  player.rotation.y=aimAngle;
+}else{
+  // Sin entrada activa se conserva exactamente la última dirección del joystick.
+  aimAngle=Math.atan2(joystickDirection.x,joystickDirection.z);
+  player.rotation.y=aimAngle;
+}
+player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.sin(t*4)*.04;if(autoAttack)shoot();if(roomCode&&roomSocket?.readyState===WebSocket.OPEN&&performance.now()-lastNetworkState>80){roomSocket.send(JSON.stringify({type:'state',x:player.position.x,z:player.position.z,ry:player.rotation.y}));lastNetworkState=performance.now()}
  for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.mesh.position.add(p.vel);p.life--;let hit=false;for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(p.mesh.position.distanceTo(e.group.position)<(e.boss?1.8:.95)){e.hp-=p.damage;hit=true;GameAudio.sfx('hit');burst(e.group.position,e.boss?0xff6688:0xffdb55);if(e.hp<=0){scene.remove(e.group);enemies.splice(j,1);kills++;progress.kills++;if(e.boss)progress.bossKills++;saveProgress();GameAudio.sfx(e.boss?'bossDown':'kill');if(e.boss){boss=null;GameAudio.setIntensity(1);document.getElementById('bossbar').style.display='none'}updateLabels();if(enemies.length===0){GameAudio.sfx('wave');lives=Math.min(3,lives+1);updateLives();progress.waves++;saveProgress();wave++;if(wave>100)endGame(true);else if(wave%5===1||wave%5===0)offerAbilities();else spawnWave()} }break}}if(hit||p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}}
  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];const to=player.position.clone().sub(e.group.position);const d=to.length();to.y=0;if(d>0)to.normalize();if(e.boss){e.specialTimer-=dt;if(e.specialState==='approach'&&e.specialTimer>0&&e.specialTimer<=1.1){if(e.telegraphRing){e.telegraphRing.visible=true;e.telegraphRing.material.opacity=.55+Math.abs(Math.sin(t*11))*0.45;e.telegraphRing.scale.setScalar(1+Math.abs(Math.sin(t*11))*0.12)} }else if(e.telegraphRing){e.telegraphRing.visible=false}if(e.specialState==='approach'&&e.specialTimer<=0){e.specialState='charge';e.chargeDir.copy(to).normalize();e.chargeTime=.72;if(e.telegraphRing)e.telegraphRing.visible=false;burst(e.group.position,0xff6688);GameAudio.sfx('boss')}else if(e.specialState==='charge'){e.group.position.add(e.chargeDir.clone().multiplyScalar(dt*7.4));e.chargeTime-=dt;if(e.chargeTime<=0){e.specialState='approach';e.specialTimer=Math.max(2.1,4.2-Math.floor(wave/5)*.18)}}else e.group.position.add(to.multiplyScalar(e.speed*dt))}else e.group.position.add(to.multiplyScalar(e.speed*dt));e.group.lookAt(player.position.x,e.group.position.y,player.position.z);e.group.userData.tail.rotation.y=Math.sin(t*(e.boss?6:9)+i)*.5;e.group.position.y=e.group.userData.baseY+Math.sin(t*4+i)*.035;if(d<(e.boss?1.9:1.05)&&!e.hitCooldown){damagePlayer(e);e.hitCooldown=true;setTimeout(()=>e.hitCooldown=false,900)}if(e.boss){document.getElementById('bossfill').style.width=(100*e.hp/e.maxHp)+'%'}} }
 for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.add(p.vel);p.vel.y-=.008;p.life--;if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
