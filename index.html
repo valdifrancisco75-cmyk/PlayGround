@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Skylance Arena</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <header class="topbar">
+      <button class="brand" id="homeBtn" aria-label="Inicio"><span class="brand-mark">S</span><span>SKYLANCE</span></button>
+      <nav><button class="nav-btn active" data-view="play">JUGAR</button><button class="nav-btn" data-view="fighters">LUCHADORES</button><button class="nav-btn" data-view="servers">SERVIDORES</button></nav>
+      <div class="profile"><div class="currency">◈ <b>1,280</b></div><div class="avatar">K</div><span class="level">12</span></div>
+    </header>
+
+    <main id="menu" class="view active">
+      <section class="hero">
+        <div class="eyebrow"><span></span> TEMPORADA 04 <i>•</i> ACTIVA</div>
+        <h1>DOMINA<br/><em>EL CIELO</em></h1>
+        <p>Entra al arena. Golpea, esquiva y lanza a tus rivales fuera del escenario.</p>
+        <div class="actions"><button id="playBtn" class="primary"><span>JUGAR AHORA</span><b>›</b></button><button id="trainingBtn" class="secondary">ENTRENAMIENTO</button></div>
+      </section>
+      <aside class="side-panel">
+        <div class="mode-card">
+          <div class="mode-art"><div class="rings"></div><div class="sword">⚔</div></div>
+          <div class="mode-info"><small>MODO DESTACADO</small><h3>CHOQUE DE ELITES</h3><p>Free-for-All · 4 jugadores</p><span>+25% XP</span></div>
+        </div>
+        <div class="quest-card"><div class="quest-title"><span>RETOS SEMANALES</span><b>3/5</b></div><div class="quest"><span><i>▰</i> Realiza 20 lanzamientos</span><b>16/20</b><div><i style="width:80%"></i></div></div></div>
+      </aside>
+    </main>
+
+    <section id="fighters" class="panel-view">
+      <div class="section-head"><div><small>ARSENAL</small><h2>Luchadores</h2></div></div>
+      <div class="fighter-grid">
+        <button class="fighter-card selected" data-fighter="Kade"><div class="portrait kade"><span>⚔</span></div><b>Kade</b><small>Espadachín</small></button>
+        <button class="fighter-card" data-fighter="Nyra"><div class="portrait nyra"><span>✦</span></div><b>Nyra</b><small>Arcana</small></button>
+        <button class="fighter-card" data-fighter="Rook"><div class="portrait rook"><span>◆</span></div><b>Rook</b><small>Guardián</small></button>
+      </div>
+    </section>
+
+    <section id="servers" class="panel-view">
+      <div class="section-head"><div><small>RED</small><h2>Servidores</h2></div><button id="refreshServers" class="secondary small">ACTUALIZAR</button></div>
+      <div class="server-list"><div class="server-row"><b>● EUROPA — FRANKFURT</b><span>18 ms</span><button data-server="EU">UNIRSE</button></div><div class="server-row"><b>● AMÉRICA — VIRGINIA</b><span>42 ms</span><button data-server="NA">UNIRSE</button></div><div class="server-row"><b>● ASIA — SINGAPUR</b><span>96 ms</span><button data-server="AS">UNIRSE</button></div></div>
+    </section>
+
+    <div id="matchHud" class="match-hud">
+      <button id="exitMatch" class="exit">← SALIR</button>
+      <div class="timer">60</div>
+      <div class="players"><div><b>KADE</b><div class="damage"><i id="p1damage"></i><span>0%</span></div></div><div><b>NYRA</b><div class="damage enemy"><i id="p2damage"></i><span id="p2text">0%</span></div></div></div>
+    </div>
+
+    <div id="controls" class="touch-controls">
+      <div class="move-pad"><button data-key="a">◀</button><button data-key="d">▶</button></div>
+      <div class="action-pad"><button data-action="jump">↥</button><button data-action="attack">⚔</button><button data-action="dodge">↯</button></div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
