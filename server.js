@@ -112,7 +112,10 @@ server.on('upgrade', (req, socket) => {
 
       if (msg.type === 'create') {
         if (socket.room) closePeer(socket);
-        const code = roomCode();
+        const suggestedCode = String(msg.code || '').trim().toUpperCase();
+        const code = /^[A-HJ-NP-Z2-9]{6}$/.test(suggestedCode) && !rooms.has(suggestedCode)
+          ? suggestedCode
+          : roomCode();
         const room = { code, players:new Map(), host:null, state:{} };
         const id = crypto.randomBytes(6).toString('hex');
         const player = { id, name:String(msg.name || 'Jugador').slice(0,16), ws:socket, x:0,z:3,ry:0 };
