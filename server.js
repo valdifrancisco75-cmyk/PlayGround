@@ -8,6 +8,7 @@ const port = Number(process.env.PORT || 3000);
 const root = __dirname;
 const rooms = new Map();
 const ROOM_MAX_PLAYERS = 4;
+const globalPeers = new Map();
 
 const mime = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
@@ -48,7 +49,22 @@ function broadcast(room, message, exceptSocket) {
   }
 }
 
+function broadcastGlobal(message, exceptSocket) {
+  for (const peer of globalPeers.values()) {
+    if (peer.ws !== exceptSocket) send(peer.ws, message);
+  }
+}
+
+function globalPresence() {
+  return [...globalPeers.values()].map(peer => ({ id:peer.id, name:peer.name })).slice(0,100);
+}
+
 function closePeer(ws) {
+  const globalPeer = globalPeers.get(ws.globalId);
+  if (globalPeer) {
+    globalPeers.delete(ws.globalId);
+    broadcastGlobal({ type:'global-presence', peers:globalPresence() });
+  }
   const room = ws.room;
   if (!room) return;
   const leavingId = ws.player?.id;
@@ -141,6 +157,31 @@ server.on('upgrade', (req, socket) => {
         if (typeof msg.z === 'number') p.z = Math.max(-17, Math.min(17, msg.z));
         if (typeof msg.ry === 'number') p.ry = msg.ry;
         broadcast(socket.room, { type:'player-state', id:p.id, x:p.x, z:p.z, ry:p.ry }, socket);
+      } else if (msg.type === 'global-register') {
+        const name = String(msg.name || 'Jugador').trim().replace(/[\u0000-\u001f]/g,'').slice(0,16) || 'Jugador';
+        const id = crypto.randomBytes(6).toString('hex');
+        socket.globalId = id;
+        globalPeers.set(id, { id, name, ws:socket });
+        send(socket, { type:'global-registered', id, name, peers:globalPresence() });
+        broadcastGlobal({ type:'global-presence', peers:globalPresence() }, socket);
+      } else if (msg.type === 'global-message') {
+        if (!socket.globalId || !globalPeers.has(socket.globalId)) continue;
+        const text = String(msg.text || '').trim().replace(/[\u0000-\u001f]/g,' ').slice(0,180);
+        if (!text) continue;
+        const peer = globalPeers.get(socket.globalId);
+        broadcastGlobal({ type:'global-message', id:peer.id, name:peer.name, text, at:Date.now() });
+      } else if (msg.type === 'global-invite') {
+        if (!socket.globalId || !globalPeers.has(socket.globalId)) continue;
+        const peer = globalPeers.get(socket.globalId);
+        const targetId = String(msg.targetId || '').slice(0,32);
+        const target = globalPeers.get(targetId);
+        const code = String(msg.code || '').trim().toUpperCase();
+        if (!target || !/^[A-HJ-NP-Z2-9]{6}$/.test(code) || !rooms.has(code)) {
+          send(socket, { type:'global-invite-result', ok:false, message:'La invitación no está disponible.' });
+          continue;
+        }
+        send(target.ws, { type:'global-invite', fromId:peer.id, fromName:peer.name, code });
+        send(socket, { type:'global-invite-result', ok:true, message:'Invitación enviada.' });
       } else if (msg.type === 'leave') {
         closePeer(socket);
       }
