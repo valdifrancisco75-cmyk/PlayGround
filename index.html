@@ -14,8 +14,9 @@
     .topbar{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;align-items:flex-start;justify-content:space-between}
     .wavebox{background:rgba(13,29,48,.92);border:4px solid #263c58;border-radius:16px;padding:7px 12px;box-shadow:0 5px 0 #091423;transform:skull}
     .wavebox b{display:block;font-size:14px;color:#ffe86a;text-transform:uppercase}.wavebox span{font-size:11px;color:#9bd5ff}
-    .lives{display:flex;gap:6px;padding:8px;background:rgba(10,23,40,.86);border:3px solid #263c58;border-radius:18px;box-shadow:0 4px 0 #091423}
+    .lives{display:flex;align-items:center;gap:6px;padding:8px;background:rgba(10,23,40,.86);border:3px solid #263c58;border-radius:18px;box-shadow:0 4px 0 #091423}
     .life{width:28px;height:28px;border-radius:50%;background:#ff426e;display:grid;place-items:center;font-size:18px;border:3px solid #ff8aa5}.life.off{filter:grayscale(1);background:#3a4a5d;border-color:#59697a}
+.life-health{margin-left:2px;min-width:54px;text-align:right;color:#fff;font-size:10px;font-weight:900;line-height:1;text-shadow:0 1px 2px #000}
     #bossbar{position:absolute;top:82px;left:50%;width:min(420px,58vw);transform:translateX(-50%);display:none;text-align:center}
     #bossbar label{font-size:12px;text-shadow:0 2px 2px #000}#bossfillbg{height:16px;margin-top:4px;background:#242e3d;border:3px solid white;border-radius:20px;overflow:hidden;box-shadow:0 3px 0 #111}#bossfill{height:100%;width:100%;background:linear-gradient(90deg,#ff3b83,#ffb12b);transition:width .1s linear}
 .enemy-health{position:absolute;z-index:12;width:72px;height:23px;pointer-events:none;transform:translate(-50%,-100%);filter:drop-shadow(0 2px 2px #000)}
@@ -223,7 +224,7 @@
   <span class="audio-title">BSO épica<small>Libre de derechos</small></span>
 </div>
 <div class="hud">
-  <div class="topbar"><div class="wavebox"><b id="waveLabel">OLEADA 1</b><span id="enemyLabel">0 enemigos</span></div><div class="lives"><div class="life" id="l1">♥</div><div class="life" id="l2">♥</div><div class="life" id="l3">♥</div></div></div>
+  <div class="topbar"><div class="wavebox"><b id="waveLabel">OLEADA 1</b><span id="enemyLabel">0 enemigos</span></div><div class="lives"><div class="life" id="l1">♥</div><div class="life" id="l2">♥</div><div class="life" id="l3">♥</div><b class="life-health" id="healthValue">500/500</b></div></div>
   <div id="bossbar"><label id="bossName">TIBURÓN BRUTO</label><div id="bossfillbg"><div id="bossfill"></div></div><div class="boss-move" id="bossMove" aria-live="polite"></div></div>
   <div class="combo-hud" id="comboHud" aria-live="polite"><div class="combo-row"><b id="comboCount">COMBO 0</b><span id="comboMultiplier">x1</span></div><div class="combo-track"><i id="comboTrack"></i></div></div>
   <div class="combo-toast" id="comboToast" role="status"></div>
@@ -406,7 +407,7 @@ function fishMesh(color=0xffaa36,boss=false){
   g.position.y=g.userData.baseY;
   return g;
 }
-let player, enemies=[],projectiles=[],particles=[],wave=1,lives=3,kills=0,playing=false,lastShot=0,boss=null,aimAngle=0;
+let player, enemies=[],projectiles=[],particles=[],wave=1,lives=3,maxHealth=500,health=500,kills=0,playing=false,lastShot=0,boss=null,aimAngle=0;
 let combo=0,comboExpires=0,comboToastTimer=null,comboMilestones=new Set();
 const COMBO_WINDOW=3;
 function comboMultiplier(){return combo>=20?5:combo>=10?4:combo>=5?3:combo>=3?2:1}
@@ -673,14 +674,15 @@ function spawnEnemy(isBoss){
   const enemyRing=new THREE.Mesh(new THREE.TorusGeometry(isBoss?1.18:.92,.055,6,32),new THREE.MeshBasicMaterial({color:isBoss?0xff4f82:0x4b128f,transparent:true,opacity:isBoss?.92:.82,depthWrite:false}));
   enemyRing.rotation.x=Math.PI/2;enemyRing.position.set(0,-.48*(isBoss?1.55:1),0);g.add(enemyRing);g.userData.identityRing=enemyRing;
   scene.add(g);
-  const hp=isBoss?(70+wave*8+tier*tier*10):(4+Math.floor(wave*.55+wave*wave*.008));
+  const hp=isBoss?(150+wave*18+tier*tier*22):(8+Math.floor(wave*2.2+wave*wave*.06));
   const telegraphRing=isBoss?(()=>{const ring=new THREE.Mesh(new THREE.RingGeometry(1.55,1.82,32),new THREE.MeshBasicMaterial({color:0xff1f32,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(0,-.28,0);ring.visible=false;g.add(ring);return ring})():null;
 
   const health=document.createElement('div');health.className='enemy-health';
   health.innerHTML='<div class="enemy-health-number">'+hp+' / '+hp+'</div><div class="enemy-health-track"><div class="enemy-health-fill"></div></div>';
   document.body.appendChild(health);
 
-  const e={group:g,hp,maxHp:hp,speed:(isBoss?.95+tier*.045:Math.min(1.15+wave*.025,2.15))*(1+Math.random()*0.28),boss:isBoss,shot:Math.random()*2,specialTimer:isBoss?2.5:0,specialState:'approach',chargeDir:new THREE.Vector3(),chargeTime:0,telegraphRing,telegraphLine:null,health};
+  const enemySpeed=isBoss?(1.12+tier*.12+wave*.018):(1.35+wave*.055)*(1+Math.random()*0.16);
+  const e={group:g,hp,maxHp:hp,speed:Math.min(enemySpeed,isBoss?4.8:5.2),boss:isBoss,shot:Math.random()*2,specialTimer:isBoss?2.5:0,specialState:'approach',chargeDir:new THREE.Vector3(),chargeTime:0,telegraphRing,telegraphLine:null,health};
   enemies.push(e);
   if(isBoss){boss=e;document.getElementById('bossbar').style.display='block';document.getElementById('bossName').textContent=tier>1?`TIBURÓN BRUTO · NIVEL ${tier}`:'TIBURÓN BRUTO';GameAudio.sfx('boss');GameAudio.setIntensity(2)}
 }
@@ -693,7 +695,11 @@ function updateEnemyHealth(e){
   e.health.querySelector('.enemy-health-fill').style.width=pct+'%';
 }
 function removeEnemyHealth(e){if(e.health){e.health.remove();e.health=null}}
-function updateLives(){for(let i=1;i<=3;i++)document.getElementById('l'+i).classList.toggle('off',i>lives)}
+function updateLives(){
+  for(let i=1;i<=3;i++)document.getElementById('l'+i).classList.toggle('off',i>lives);
+  const el=document.getElementById('healthValue');
+  if(el)el.textContent=`${Math.max(0,health)}/${maxHealth}`;
+}
 let lastLaserSide=-1;
 function shoot(){
   if(!playing)return;
@@ -789,13 +795,21 @@ joystick.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyRect=joystick.g
 joystick.addEventListener('pointerup',()=>{joyId=null;move.x=move.y=0;stick.style.transform=''});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest?.('button'))shoot()});
 function burst(pos,color){for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.TetrahedronGeometry(.09,0),new THREE.MeshBasicMaterial({color}));m.position.copy(pos);scene.add(m);particles.push({mesh:m,vel:new THREE.Vector3((Math.random()-.5)*.18,.08+Math.random()*.12,(Math.random()-.5)*.18),life:35})}}
-function damagePlayer(e){if(guardCharges>0){guardCharges--;renderAbilities();GameAudio.sfx('shield');burst(player.position,0x55ddff);const away=e.group.position.clone().sub(player.position);away.y=0;if(away.lengthSq())away.normalize();e.group.position.add(away.multiplyScalar(3));return}lives--;updateLives();GameAudio.sfx('hurt');burst(player.position,0xff4e73);if(lives<=0)endGame(false);else{player.position.set(0,.35,3);e.group.position.set(12*Math.cos(Math.random()*6),.35,12*Math.sin(Math.random()*6))}}
+function damagePlayer(e){
+  if(guardCharges>0){guardCharges--;renderAbilities();GameAudio.sfx('shield');burst(player.position,0x55ddff);const away=e.group.position.clone().sub(player.position);away.y=0;if(away.lengthSq())away.normalize();e.group.position.add(away.multiplyScalar(3));return}
+  health=Math.max(0,health-5);
+  lives=health>333?3:health>166?2:health>0?1:0;
+  updateLives();
+  GameAudio.sfx('hurt');burst(player.position,0xff4e73);
+  if(health<=0)endGame(false);
+  else{player.position.set(0,.35,3);e.group.position.set(12*Math.cos(Math.random()*6),.35,12*Math.sin(Math.random()*6))}
+}
 function endGame(win){if(!playing)return;playing=false;progress.coins+=50;saveProgress();GameAudio.sfx(win?'victory':'defeat');GameAudio.setMode('menu');document.getElementById('result').style.display='grid';document.getElementById('resultTitle').textContent=win?'¡VICTORIA!':'DERROTADO';document.getElementById('finalWave').textContent=wave;document.getElementById('finalKills').textContent=kills}
 function start(){
   showLoading('PREPARANDO EL OCÉANO','Sincronizando peces, oleadas y sonido…',()=>{
     document.getElementById('menu').style.display='none';document.getElementById('audioDock').classList.remove('menu-open');document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';document.getElementById('comboToast').classList.remove('show');resetCombo();
     for(const p of projectiles)scene.remove(p.mesh);projectiles=[];for(const p of particles)scene.remove(p.mesh);particles=[];
-    wave=1;lives=3;kills=0;updateLives();playing=true;GameAudio.startBattle();GameAudio.sfx('wave');makePlayer();spawnWave();
+    wave=1;lives=3;health=maxHealth;kills=0;updateLives();playing=true;GameAudio.startBattle();GameAudio.sfx('wave');makePlayer();spawnWave();
   });
 }
 /* ===== BSO épica original (Web Audio, libre de derechos) + efectos de sonido ===== */
@@ -1188,7 +1202,7 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
           if(e.boss){boss=null;GameAudio.setIntensity(1);document.getElementById('bossbar').style.display='none'}
           updateLabels();
           if(enemies.length===0){
-            GameAudio.sfx('wave');lives=Math.min(3,lives+1);updateLives();
+            GameAudio.sfx('wave');health=Math.min(maxHealth,health+50);lives=health>333?3:health>166?2:1;updateLives();
             progress.waves++;const waveBonus=25+Math.floor(wave*2.5);progress.coins+=waveBonus;showComboToast(`OLEADA LIMPIA · +${waveBonus} monedas`);saveProgress();wave++;
             if(wave>100)endGame(true);
             else if(wave%5===1||wave%5===0)offerAbilities();
