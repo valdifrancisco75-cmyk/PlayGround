@@ -5,55 +5,32 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
   <title>Abyss Survival</title>
   <style>
-    :root { --ink:#071827; --cyan:#61e5e1; --gold:#f4c96b; --panel:rgba(8,31,48,.82); }
+    :root { --black:#17191f; --blue:#3fa9f5; --deep:#1683c7; --yellow:#ffdd32; --red:#ff4c55; --green:#61d96d; --white:#fffdf4; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#061521; font-family:"Trebuchet MS",Arial,sans-serif; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#248bd2; font-family:"Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif; }
+    body:not(.playing){background:linear-gradient(135deg,#55c0ff 0 50%,#3da7ec 50% 100%)}
     body { user-select:none; }
     canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
-    #ui { position:fixed; inset:0; pointer-events:none; color:#edfaff; }
-    #topbar { position:absolute; left:2.5%; right:2.5%; top:18px; height:72px; display:flex; align-items:center; gap:14px; }
-    .brand { width:72px; height:72px; border-radius:50%; background:linear-gradient(145deg,#ecb655,#7b512d); border:3px solid #ffd78a; box-shadow:0 0 18px #dd9e4166,inset 0 0 12px #fff3; display:grid; place-items:center; font-size:38px; }
-    .brand:after { content:"⚓"; filter:drop-shadow(0 2px 1px #0008); }
-    .season { height:58px; flex:1; max-width:620px; display:flex; align-items:center; gap:10px; background:linear-gradient(90deg,#071b2bea,#0d3045cf); border:1px solid #60d9da55; clip-path:polygon(18px 0,100% 0,100% 100%,0 100%,0 18px); padding:8px 15px 8px 10px; box-shadow:0 8px 24px #020b13aa; }
-    .season-copy { width:152px; }
-    .season-copy small { display:block; color:#91aeba; letter-spacing:1.6px; font-size:10px; }
-    .season-copy strong { color:#ffe4a1; font-size:15px; }
-    .xp-track { height:10px; flex:1; border-radius:20px; background:#020b12; border:1px solid #315465; overflow:hidden; }
-    #seasonFill { height:100%; width:32%; background:linear-gradient(90deg,#d8a75b,#ffe499); box-shadow:0 0 12px #f6ca73; }
-    .level-box { width:58px; text-align:center; border-left:1px solid #4d7180; }
-    .level-box small { display:block; font-size:9px;color:#91aeba }.level-box b{font-size:22px;color:#ffe2a0}
-    .hud-right { margin-left:auto; display:flex; gap:8px; align-items:center; }
-    .chip { height:44px; min-width:92px; padding:8px 12px; border:1px solid #62c6cb55; background:#092335dc; clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px); font-size:12px; }
-    .chip b { display:block; color:#ffe3a0; font-size:16px; }
-    #wave { position:absolute; left:50%; top:105px; transform:translateX(-50%); text-align:center; }
-    #wave strong { display:block; font-size:24px; letter-spacing:4px; text-shadow:0 3px 8px #001018; }
-    #wave span { color:#83c5c8; font-size:11px; letter-spacing:2px; }
-    #sideMissions { position:absolute; right:2.5%; top:170px; width:210px; }
-    .side-title { font-size:10px; letter-spacing:2px; color:#a7cbd0; margin:0 0 7px 6px; }
-    .mission { margin-bottom:8px; padding:10px 10px 8px; background:linear-gradient(90deg,#08283bbb,#071923dd); border-left:2px solid #65d4d0; box-shadow:0 5px 14px #02090c88; }
-    .mission-row { display:flex; justify-content:space-between; font-size:11px; }
-    .mission-row b { color:#f0cf89 }.mission-track{height:4px;background:#020b12;margin-top:8px}.mission-track i{display:block;height:100%;background:#65d4d0}
-    #lowerHud { position:absolute; left:2.5%; bottom:26px; width:330px; }
-    #healthWrap { display:flex; align-items:flex-end; gap:9px; }
-    .portrait { width:64px;height:64px;border-radius:50%;border:2px solid #68cdd0;background:radial-gradient(circle at 35% 30%,#bff5df 0 10%,#49afa9 11% 28%,#174b58 29% 48%,#071923 49%);box-shadow:0 0 16px #63d9d355; }
-    .bars { flex:1; }
-    .hp-label { display:flex;justify-content:space-between;font-size:10px;color:#bdd9d9;margin-bottom:4px }.hp-label b{color:#fff}
-    .bar {height:13px;background:#020912;border:1px solid #466070;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6f62,#ffc09a);box-shadow:0 0 12px #ff715e}
-    #xpBar { margin-top:5px;height:7px }.xpBarInner{background:linear-gradient(90deg,#56b8c8,#a4e6ce)!important}
-    #controls { position:absolute; right:3%; bottom:28px; display:flex; align-items:flex-end; gap:14px; }
-    .action { pointer-events:auto; width:82px;height:82px;border-radius:50%;border:2px solid #88bbb4aa;background:radial-gradient(circle,#173e49cc 0 58%,#09212dcc 59%);box-shadow:0 8px 20px #02090cae,inset 0 0 18px #64c9c322;color:#dff;color-size:12px;display:grid;place-items:center;text-align:center;font-size:10px;touch-action:none; }
-    .action.primary { width:104px;height:104px;border-color:#e7bf6d; background:radial-gradient(circle,#4a3c25d9 0 56%,#1d2b31d9 57%); }
-    .action.primary:before {content:"⚔";font-size:32px}.action.primary span{margin-top:-20px;color:#ffe0a0}
-    #joystick { pointer-events:auto; position:absolute; left:3%; bottom:116px; width:116px;height:116px;border-radius:50%;border:1px solid #9ed3d166;background:#09233155;display:none;touch-action:none; }
-    #stick { position:absolute;width:46px;height:46px;border-radius:50%;left:35px;top:35px;background:#67aaaab0;border:2px solid #afe1dba8; }
-    #pauseBtn { pointer-events:auto; position:absolute; left:50%; bottom:26px; transform:translateX(-50%);width:46px;height:46px;border:1px solid #77b5b2;border-radius:50%;background:#092537cc;color:#dff;display:grid;place-items:center; }
-    #centerMessage { position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;text-shadow:0 4px 18px #001018; }
-    #centerMessage h1{font-size:44px;margin:0;color:#dff7ed;letter-spacing:8px}.subtitle{color:#a9d2d1;font-size:12px;letter-spacing:3px}
-    #startPanel { pointer-events:auto; margin-top:24px;background:linear-gradient(135deg,#092638ee,#071923ee);border:1px solid #69ccc388;padding:18px 24px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px); }
-    #startBtn { border:1px solid #ffe0a1;background:linear-gradient(#d9b86e,#9a7442);color:#10212a;font-weight:bold;padding:12px 32px;letter-spacing:2px;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%) }
-    #toast { position:absolute;left:50%;bottom:150px;transform:translate(-50%,20px);opacity:0;background:#091e2bdc;border:1px solid #69c7c0;padding:9px 16px;font-size:12px;transition:.25s;color:#ffe4a1; }
-    #toast.show {opacity:1;transform:translate(-50%,0)}
-    @media (pointer:coarse),(max-width:760px){ #joystick{display:block}#sideMissions{width:155px;top:150px}.mission{padding:7px}.mission-row{font-size:9px}.season-copy{width:110px}.season-copy strong{font-size:12px}.chip{min-width:70px;padding:6px}.chip:nth-child(2){display:none}#lowerHud{width:210px}.action{width:68px;height:68px}.action.primary{width:88px;height:88px}.brand{width:58px;height:58px}.season{height:52px}.topbar{height:58px}#topbar{top:8px}.brand{font-size:30px}#wave{top:82px}#pauseBtn{bottom:18px} }
+    #ui { position:fixed; inset:0; pointer-events:none; color:#fff; }
+    #topbar { position:absolute; left:2.2%; right:2.2%; top:14px; height:68px; display:flex; align-items:center; gap:12px; }
+    .brand { width:66px;height:66px;border-radius:16px;border:5px solid var(--black);background:linear-gradient(145deg,#ffe864,#f9a72d);box-shadow:0 5px 0 #b66a19,inset 0 0 0 4px #fff3;display:grid;place-items:center;font-size:34px;transform:rotate(-4deg); }
+    .brand:after { content:"★"; color:#fff; -webkit-text-stroke:2px var(--black);filter:drop-shadow(2px 3px 0 #b66a19); }
+    .season { height:50px; flex:1; max-width:430px; display:flex; align-items:center; gap:8px; padding:7px 10px;border:4px solid var(--black);border-radius:14px;background:#fff;color:var(--black);box-shadow:0 5px 0 #073d70; }
+    .season-copy { width:140px; }.season-copy small{display:block;font-size:8px;color:#78818d;letter-spacing:.8px}.season-copy strong{display:block;font-size:13px;color:#20232a}
+    .xp-track{height:13px;flex:1;border:3px solid var(--black);border-radius:10px;background:#c9d3dd;overflow:hidden}.xp-track div{height:100%;background:linear-gradient(90deg,#ff8c28,#ffde33);border-right:2px solid #b56d16}
+    .level-box{width:48px;text-align:center;border-left:3px solid #d7dde4}.level-box small{display:block;font-size:8px;color:#68717b}.level-box b{display:block;font-size:21px;color:#22262e}
+    .hud-right{margin-left:auto;display:flex;gap:9px}.chip{height:48px;min-width:92px;padding:7px 12px;border:4px solid var(--black);border-radius:13px;background:#fff;color:#333;font-size:9px;font-weight:900;box-shadow:0 5px 0 #9b6730}.chip b{display:block;color:#ec5a1d;font-size:17px}
+    #wave{position:absolute;left:50%;top:86px;transform:translateX(-50%);text-align:center;border:4px solid var(--black);border-radius:12px;background:#fff;color:var(--black);padding:6px 18px 5px;box-shadow:0 5px 0 #1171a6}#wave strong{display:block;font-size:20px;text-shadow:1px 2px 0 #cad9e5}#wave span{display:block;margin-top:-2px;font-size:8px;color:#777}
+    #sideMissions{position:absolute;right:2.2%;top:154px;width:190px}.side-title{margin:0 0 6px 5px;font-size:9px;color:#fff;text-shadow:2px 2px 0 var(--black);letter-spacing:1px}.mission{margin-bottom:7px;padding:9px 9px 7px;border:4px solid var(--black);border-radius:12px;background:#fff;color:#25272d;box-shadow:0 4px 0 #126d9e}.mission-row{display:flex;justify-content:space-between;font-size:10px}.mission-row b{color:#f05d22}.mission-track{height:7px;margin-top:7px;border:2px solid var(--black);border-radius:8px;background:#ccd5de;overflow:hidden}.mission-track i{display:block;height:100%;background:#4acb55}
+    #lowerHud{position:absolute;left:2.2%;bottom:28px;width:290px}#healthWrap{display:flex;align-items:flex-end;gap:8px}.portrait{width:68px;height:68px;flex:none;border:5px solid var(--black);border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9ec7d 0 10%,#58b74c 11% 30%,#2072a5 31% 48%,#173d58 49%);box-shadow:0 5px 0 #091c2c}.bars{flex:1}.hp-label{display:flex;justify-content:space-between;margin-bottom:4px;font-size:10px;text-shadow:2px 2px 0 var(--black)}.hp-label b{font-size:13px}.bar{height:16px;border:4px solid var(--black);border-radius:9px;background:#5c6b76;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6262,#ffb23e);box-shadow:inset 0 3px 0 #ffb0a5}#xpBar{height:8px;margin-top:5px;border-width:3px}.xpBarInner{background:linear-gradient(90deg,#37b0ef,#57e5cf)!important}
+    #joystick{position:absolute;pointer-events:auto;left:3%;bottom:116px;width:128px;height:128px;border:6px solid var(--black);border-radius:50%;background:rgba(18,103,151,.62);box-shadow:inset 0 0 0 5px rgba(255,255,255,.18),0 7px 0 rgba(5,50,83,.75);display:none;touch-action:none}#stick{position:absolute;width:58px;height:58px;left:29px;top:29px;border:5px solid var(--black);border-radius:50%;background:#74cce8;box-shadow:inset 0 5px 0 #bfeaff}
+    #controls{position:absolute;right:3%;bottom:28px;display:flex;align-items:flex-end;gap:12px}.action{pointer-events:auto;width:82px;height:82px;border:6px solid var(--black);border-radius:50%;background:linear-gradient(#ffe27b,#ffad24);box-shadow:0 8px 0 #945018,inset 0 5px 0 #fff4a9;color:var(--black);display:grid;place-items:center;text-align:center;font-size:9px;font-weight:900;touch-action:none}.action.primary{width:116px;height:116px;border-color:var(--black);background:radial-gradient(circle at 38% 28%,#ff9b90 0 10%,#ff5a54 11% 58%,#d92d3d 59%);box-shadow:0 9px 0 #8e1d2b,inset 0 7px 0 #ffaaa3}.action.primary:before{content:"★";font-size:34px;-webkit-text-stroke:2px var(--black);color:#fff}.action.primary span{margin-top:-24px;color:#fff;font-size:10px;text-shadow:2px 2px 0 var(--black)}
+    #pauseBtn{pointer-events:auto;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:50px;height:50px;border:5px solid var(--black);border-radius:14px;background:#fff;color:var(--black);font-size:20px;font-weight:900;box-shadow:0 6px 0 #7c8793}
+    #centerMessage{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;text-shadow:3px 4px 0 var(--black)}#centerMessage h1{margin:0;font-size:62px;color:#fff7a8;-webkit-text-stroke:6px var(--black);letter-spacing:-3px}.subtitle{color:#fff;font-size:11px;letter-spacing:2px;text-shadow:2px 3px 0 var(--black)}#startPanel{pointer-events:auto;margin:22px auto 0;width:max-content;padding:8px;border:5px solid var(--black);border-radius:18px;background:#2c6f9d;box-shadow:0 8px 0 #123a5c}#startBtn{border:5px solid var(--black);border-radius:12px;background:linear-gradient(#fff67a,#ffb51c);color:var(--black);font-family:inherit;font-weight:900;font-size:18px;padding:14px 34px;cursor:pointer;box-shadow:inset 0 5px 0 #fff;text-shadow:1px 1px 0 #fff}
+    #toast{position:absolute;left:50%;bottom:150px;transform:translate(-50%,20px);opacity:0;border:4px solid var(--black);border-radius:12px;background:#fff;color:#20232a;padding:9px 16px;font-size:12px;font-weight:bold;transition:.25s;box-shadow:0 5px 0 #2d6c91}#toast.show{opacity:1;transform:translate(-50%,0)}
+    body:not(.playing):before{content:"";position:fixed;inset:-100px;background-image:radial-gradient(circle,#fff4 3px,transparent 4px);background-size:46px 46px;transform:rotate(-12deg);opacity:.35}
+    body:not(.playing) #topbar,body:not(.playing) #wave,body:not(.playing) #sideMissions,body:not(.playing) #lowerHud,body:not(.playing) #controls,body:not(.playing) #pauseBtn{display:none}body:not(.playing) #joystick{display:none!important}
+    @media (pointer:coarse),(max-width:760px){#joystick{display:block}#sideMissions{width:155px;top:145px}.mission{padding:7px}.mission-row{font-size:9px}.season-copy{width:105px}.season-copy strong{font-size:10px}.chip{min-width:72px;padding:6px}.chip:nth-child(2){display:none}#lowerHud{width:210px}.action{width:68px;height:68px}.action.primary{width:92px;height:92px}.brand{width:56px;height:56px}.season{height:46px}.topbar{height:56px}#topbar{top:8px}.brand{font-size:28px}#wave{top:72px}#pauseBtn{bottom:18px}}
   </style>
 </head>
 <body>
@@ -91,7 +68,7 @@ function num(n){return n.toLocaleString('es-ES')}
 function toast(s){let e=$('toast');e.textContent=s;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1400)}
 function sound(type){try{const ac=window.ac||(window.ac=new(window.AudioContext||window.webkitAudioContext)());const o=ac.createOscillator(),g=ac.createGain();o.type=type==='attack'?'triangle':'sine';o.frequency.setValueAtTime(type==='attack'?180:620,ac.currentTime);o.frequency.exponentialRampToValueAtTime(type==='attack'?75:420,ac.currentTime+.06);g.gain.setValueAtTime(.035,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.07);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(e){}}
 function spawnEnemy(){const side=Math.random()<.5?-1:1;const x=side<0?-30:W+30,y=80+Math.random*(H-180);const elite=Math.random()<Math.min(.12+wave*.015,.28);enemies.push({x,y,r:elite?25:15+Math.random()*7,hp:elite?90+wave*12:34+wave*8,maxHp:elite?90+wave*12:34+wave*8,speed:38+wave*5+Math.random()*25,elite,rot:Math.random()*6,hit:0})}
-function start(){started=true;paused=false;$('menuText').style.display='none';elapsed=0;kills=0;pearls=0;wave=1;enemies=[];drops=[];player.hp=100;player.x=W*.42;player.y=H*.58;sound('click')}
+function start(){started=true;paused=false;document.body.classList.add('playing');$('menuText').style.display='none';elapsed=0;kills=0;pearls=0;wave=1;enemies=[];drops=[];player.hp=100;player.x=W*.42;player.y=H*.58;sound('click')}
 $('startBtn').onclick=start;$('pauseBtn').onclick=()=>{if(!started)return;paused=!paused;$('menuText').style.display=paused?'block':'none';if(paused){$('menuText').innerHTML='<h1>PAUSA</h1><div id="startPanel"><button id="startBtn">REANUDAR</button></div>'; $('startBtn').onclick=()=>{paused=false;$('menuText').style.display='none'}}else $('menuText').style.display='none'};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')attack();if(e.key.toLowerCase()==='shift')dash()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let joy={active:false,x:0,y:0};const joyEl=$('joystick'),stick=$('stick');
