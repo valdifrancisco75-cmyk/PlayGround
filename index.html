@@ -425,7 +425,7 @@ function globalPlayerName(){return String(localStorage.getItem('fishblast-player
 function renderGlobalPeers(){if(!globalPeers)return;globalPeers.innerHTML=globalPeersList.filter(p=>p.id!==globalPlayerId).map(p=>`<div class="global-peer"><span title="${p.name}">${p.name}</span><button type="button" data-invite="${p.id}" ${roomCode?'':'disabled'} title="${roomCode?'Invitar a mi sala':'Crea o únete a una sala primero'}">INV.</button></div>`).join('')||'<div class="global-peer"><span>Sin otros jugadores</span></div>';globalPeers.querySelectorAll('[data-invite]').forEach(button=>button.addEventListener('click',()=>{if(!roomCode)return;try{roomSocket?.send(JSON.stringify({type:'global-invite',targetId:button.dataset.invite,code:roomCode}))}catch{setRoomStatus('No se pudo enviar la invitación.')}}))}
 function appendGlobalMessage(name,text){if(!globalChat)return;const p=document.createElement('p');const b=document.createElement('b');b.textContent=`${name}: `;p.append(b,document.createTextNode(text));globalChat.append(p);while(globalChat.children.length>40)globalChat.firstElementChild.remove();globalChat.scrollTop=globalChat.scrollHeight}
 function registerGlobalPeer(){if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'global-register',name:globalPlayerName()}))}
-const abilityDefs=[{id:'power',icon:'💥',name:'POTENCIA',cat:'ataque',desc:'+1 de daño por disparo y nivel.',max:5},{id:'rapid',icon:'⚡',name:'DISPARO RÁPIDO',cat:'ataque',desc:'Dispara un 12% más rápido por nivel.',max:5},{id:'swift',icon:'🌊',name:'ALETAS VELOCES',cat:'movilidad',desc:'Muévete un 12% más rápido por nivel.',max:5},{id:'guard',icon:'🛡️',name:'BURBUJA ESCUDO',cat:'defensa',desc:'Una carga de escudo por nivel; se recarga cada oleada.',max:3}];
+const abilityDefs=[{id:'power',icon:'💥',name:'POTENCIA',cat:'ataque',desc:'+1 de daño por disparo y nivel.',max:5},{id:'rapid',icon:'⚡',name:'DISPARO RÁPIDO',cat:'ataque',desc:'Dispara un 12% más rápido por nivel.',max:5},{id:'swift',icon:'🌊',name:'ALETAS VELOCES',cat:'movilidad',desc:'Muévete un 16% más rápido por nivel.',max:5},{id:'guard',icon:'🛡️',name:'BURBUJA ESCUDO',cat:'defensa',desc:'Una carga de escudo por nivel; se recarga cada oleada.',max:3}];
 function renderAbilities(){const hud=document.getElementById('abilitiesHud');hud.innerHTML=abilityDefs.filter(a=>abilityLevels[a.id]>0).map(a=>`<span class="ability-chip ${a.id==='guard'?'shield':''}" title="${a.name}">${a.icon}<b>${a.id==='guard'?guardCharges:abilityLevels[a.id]}</b></span>`).join('')}
 function chooseAbility(id){if(!abilityPending)return;const def=abilityDefs.find(a=>a.id===id);if(!def||abilityLevels[id]>=def.max)return;abilityLevels[id]++;if(id==='guard')guardCharges=abilityLevels.guard;abilityPending=false;document.getElementById('abilityModal').classList.remove('show');document.getElementById('abilityModal').setAttribute('aria-hidden','true');renderAbilities();spawnWave()}
 function offerAbilities(){const available=abilityDefs.filter(a=>abilityLevels[a.id]<a.max).sort(()=>Math.random()-.5).slice(0,3);if(!available.length){spawnWave();return}abilityPending=true;const modal=document.getElementById('abilityModal');document.getElementById('abilityKicker').textContent=`OLEADA ${wave-1} SUPERADA`;document.getElementById('abilityChoices').innerHTML=available.map((a,i)=>`<button class="ability-card" data-cat="${a.cat}" data-ability="${a.id}"><span class="ability-icon">${a.icon}</span><span class="ability-info"><span class="ability-head"><b>${a.name}</b><em class="up">NIVEL ${abilityLevels[a.id]+1}</em></span><span class="ability-desc">${a.desc}</span><span class="ability-pips">${Array.from({length:a.max},(_,n)=>`<i class="${n<abilityLevels[a.id]?'on':''}"></i>`).join('')}</span></span><span class="ability-key">${i+1}</span></button>`).join('');modal.classList.add('show');modal.setAttribute('aria-hidden','false')}
@@ -781,7 +781,7 @@ function shoot(){
   flash.position.copy(origin);scene.add(flash);
   particles.push({mesh:flash,vel:new THREE.Vector3(),life:8});
 
-  projectiles.push({mesh:projectileGroup,vel:dir.multiplyScalar(48),life:2.8,damage:2+abilityLevels.power});
+  projectiles.push({mesh:projectileGroup,vel:dir.multiplyScalar(27),life:3.8,damage:2+abilityLevels.power});
 }
 addEventListener('pointerdown',e=>{if(e.target.closest('#attack'))shoot()});
 const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null,joyRect;
@@ -1128,7 +1128,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 let mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.y;
 const len=Math.hypot(mx,mz);
 if(len>1){mx/=len;mz/=len}
-const swiftSpeed=8.4*Math.pow(1.12,abilityLevels.swift);
+const swiftSpeed=5.2*Math.pow(1.16,abilityLevels.swift);
 player.position.x+=mx*swiftSpeed*dt;
 player.position.z+=mz*swiftSpeed*dt;
 // El círculo jugable coincide con el borde interior del terreno ampliado.
