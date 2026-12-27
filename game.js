@@ -83,7 +83,7 @@
     gacha:{bpm:104,root:261.63,scale:[0,2,4,7,11],color:6},game:{bpm:108,root:164.81,scale:[0,3,5,7,10],color:7},
     won:{bpm:92,root:220,scale:[0,2,4,7,9],color:8},lost:{bpm:72,root:146.83,scale:[0,3,5,6,10],color:9}
   };
-  let musicTrack=null,musicSceneKey='',musicEventAt=0;
+  let musicTrack=null,musicSceneKey='',musicEventAt=0,ambientPulse=0;
   function musicVoice(track,freq,start,duration,volume,wave='sine'){
     const osc=audioContext.createOscillator(),env=audioContext.createGain();
     osc.type=wave;osc.frequency.setValueAtTime(freq,start);env.gain.setValueAtTime(.0001,start);
@@ -112,8 +112,11 @@
     if(!audioContext)return;let key=mode;
     if(mode==='game')key=phase==='won'?'won':phase==='lost'?'lost':'game';
     if(key==='home'||musicThemes[key]){if(key!==musicSceneKey)startMusicTrack(key);if(key==='game'&&musicTrack?.key==='game'){
-      const bpm=phase!=='playing'?musicThemes[phase]?.bpm:bossWave?132:Math.min(126,108+Math.max(0,wave-1)*1.5);
-      musicTrack.theme.bpm=bpm;
+      const nearby=mode==='game'?bots.filter(b=>!b.dead&&Math.hypot(b.x-player.x,b.y-player.y)<470).length:0;
+      const intensity=clamp((nearby/Math.max(1,bots.length))*1.15+(bossWave?.45:0)+wave*.018,0,1);
+      const bpm=phase!=='playing'?musicThemes[phase]?.bpm:bossWave?132:Math.round(108+intensity*18+Math.max(0,wave-1)*1.2);
+      musicTrack.theme.bpm=Math.min(bpm,132);
+      ambientPulse+=(.016*(1+intensity*1.8));
     }}
   }
   function musicEvent(name){if(!audioContext||!musicTrack)return;const now=performance.now();if(now-musicEventAt<90)return;musicEventAt=now;musicTrack.pendingEvent=name}
@@ -131,6 +134,9 @@
     if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
   }
   function audioGesture(){initAudio();syncMusicScene()}
+  addEventListener('pointerdown',audioGesture,{passive:true});
+  addEventListener('keydown',audioGesture,{passive:true});
+  addEventListener('visibilitychange',()=>{if(document.hidden)return;initAudio();syncMusicScene()});
   function rollGacha(){let roll=Math.random()*gachaTable.reduce((sum,r)=>sum+r.weight,0);let category=gachaTable[0];for(const r of gachaTable){if(roll<r.weight){category=r;break}roll-=r.weight}const fish=category.fish[Math.floor(Math.random()*category.fish.length)];return {category,fish}}
   function getEquippedFish(){const id=save.equippedFish;for(const category of gachaTable){const fish=category.fish.find(f=>f.id===id);if(fish)return {category,fish}}return null}
   function drawFishPattern(fish,x,y,scale){if(!fish)return;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha=.9;ctx.fillStyle=fish.accent;const pattern=fish.pattern;
@@ -392,5 +398,5 @@
   addEventListener('keydown',e=>{let k=e.key.toLowerCase();
     if(chatOpen){if(k==='enter'){e.preventDefault();netSendChat();return}if(k==='backspace'){e.preventDefault();chatInput=chatInput.slice(0,-1);return}if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();chatInput=(chatInput+e.key).slice(0,120);return}if(k==='escape'){chatOpen=false;return}}
     if(!e.repeat&&k==='e')dashLatched=true;else if(!e.repeat&&k==='k')dashLatched=true;keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{fireHeld=false;joy=null;Object.keys(keys).forEach(k=>keys[k]=false)});
-  let last=performance.now();let netSnapshotPulse=0;function frame(now){let dt=Math.min(.04,(now-last)/1000);last=now;if(mode==='game'){updateGame(dt);netSnapshotPulse+=dt;if(netHost&&roomGame&&netSnapshotPulse>=.2){netSnapshotPulse=0;netSendSnapshot()}drawGame();badge(chatOpen?'CERRAR':'CHAT',W-156,H-62,136,chatOpen?'#ff7180':'#69d18c');button('chat',chatOpen?'CERRAR':'CHAT',W-156,H-62,136,42,chatOpen?'ghost':'ghost');if(chatOpen)drawChat()}else if(mode==='evolve')drawEvolve();else if(mode==='shop')drawShop();else if(mode==='friends')drawFriends();else if(mode==='gacha')drawGacha();else if(mode==='battlePass')drawBattlePass();else drawHome();if(mode!=='game'){badge('CHAT',W-156,78,136,'#69d18c');button('chat','CHAT',W-156,78,136,42,'ghost');if(chatOpen)drawChat()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+  let last=performance.now();let netSnapshotPulse=0,musicSyncPulse=0;function frame(now){let dt=Math.min(.04,(now-last)/1000);last=now;if(mode==='game'){updateGame(dt);netSnapshotPulse+=dt;if(netHost&&roomGame&&netSnapshotPulse>=.2){netSnapshotPulse=0;netSendSnapshot()}drawGame();badge(chatOpen?'CERRAR':'CHAT',W-156,H-62,136,chatOpen?'#ff7180':'#69d18c');button('chat',chatOpen?'CERRAR':'CHAT',W-156,H-62,136,42,chatOpen?'ghost':'ghost');if(chatOpen)drawChat()}else if(mode==='evolve')drawEvolve();else if(mode==='shop')drawShop();else if(mode==='friends')drawFriends();else if(mode==='gacha')drawGacha();else if(mode==='battlePass')drawBattlePass();else drawHome();if(mode!=='game'){badge('CHAT',W-156,78,136,'#69d18c');button('chat','CHAT',W-156,78,136,42,'ghost');if(chatOpen)drawChat()}musicSyncPulse+=dt;if(musicSyncPulse>=.5){musicSyncPulse=0;syncMusicScene()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
