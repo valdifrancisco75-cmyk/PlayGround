@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from './vendor/three.module.js';
 
 const mount=document.getElementById('game');
 const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x82917d,.008);
