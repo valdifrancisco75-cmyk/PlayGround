@@ -76,7 +76,62 @@
     notes.forEach((freq,i)=>{const osc=audioContext.createOscillator(),env=audioContext.createGain(),delay=i*(type==='spin'?0.09:0.12);osc.type=type==='celestial'||type==='mythic'||type==='legendary'||type==='reveal'?'sine':'triangle';osc.frequency.setValueAtTime(freq,now+delay);if(type==='celestial'||type==='mythic'){osc.detune.setValueAtTime(i%2?7:-7,now+delay)}env.gain.setValueAtTime(.0001,now+delay);env.gain.exponentialRampToValueAtTime(type==='spin'?0.045:0.12,now+delay+.018);env.gain.exponentialRampToValueAtTime(.0001,now+delay+(type==='spin'?0.25:0.75));osc.connect(env);env.connect(gain);osc.start(now+delay);osc.stop(now+delay+(type==='spin'?0.28:0.78))});
     if(type==='celestial'||type==='mythic'||type==='legendary'||type==='epic'){const shimmer=audioContext.createOscillator(),shimmerGain=audioContext.createGain();shimmer.type='sine';shimmer.frequency.setValueAtTime(type==='celestial'?1760:type==='mythic'?1174.66:type==='legendary'?880:698.46,now);shimmerGain.gain.setValueAtTime(.0001,now);shimmerGain.gain.exponentialRampToValueAtTime(.055,now+.18);shimmerGain.gain.exponentialRampToValueAtTime(.0001,now+1.8);shimmer.connect(shimmerGain);shimmerGain.connect(gain);shimmer.start(now+.12);shimmer.stop(now+1.9)}
   }
+  const musicThemes={
+    home:{bpm:82,root:220,scale:[0,3,5,7,10],color:0},friends:{bpm:88,root:196,scale:[0,3,5,7,10],color:1},
+    shop:{bpm:92,root:247,scale:[0,2,4,7,9],color:2},evolve:{bpm:78,root:174.61,scale:[0,3,5,7,10],color:3},
+    battlePass:{bpm:96,root:220,scale:[0,2,4,7,9],color:4},missions:{bpm:86,root:196,scale:[0,2,5,7,9],color:5},
+    gacha:{bpm:104,root:261.63,scale:[0,2,4,7,11],color:6},game:{bpm:108,root:164.81,scale:[0,3,5,7,10],color:7},
+    won:{bpm:92,root:220,scale:[0,2,4,7,9],color:8},lost:{bpm:72,root:146.83,scale:[0,3,5,6,10],color:9}
+  };
+  let musicTrack=null,musicSceneKey='',musicEventAt=0;
+  function musicVoice(track,freq,start,duration,volume,wave='sine'){
+    const osc=audioContext.createOscillator(),env=audioContext.createGain();
+    osc.type=wave;osc.frequency.setValueAtTime(freq,start);env.gain.setValueAtTime(.0001,start);
+    env.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),start+.035);
+    env.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(env);env.connect(track.bus);
+    osc.start(start);osc.stop(start+duration+.03);
+  }
+  function musicBeat(track,at){
+    const theme=track.theme,step=track.step%8,root=theme.root;
+    if(step%2===0)musicVoice(track,root/2,at,.28,.035,'triangle');
+    if(step===0||step===4){const chord=[0,theme.color%2?7:5,12];chord.forEach((n,i)=>musicVoice(track,root*Math.pow(2,n/12),at,.72,i===0?.018:.009,'sine'))}
+    if(step===2||step===6){const idx=(step+theme.color)%theme.scale.length;musicVoice(track,root*Math.pow(2,(12+theme.scale[idx])/12),at,.34,.018,'sine')}
+    if(track.pendingEvent){const event=track.pendingEvent;track.pendingEvent='';const tones={shot:1,hit:3,dash:5,kill:7,core:9,wave:12,boss:16,win:19,loss:2};const semitones=tones[event]||4;musicVoice(track,root*Math.pow(2,semitones/12),at,.22,event==='shot'?.025:.055,event==='hit'?'triangle':'sine');if(event==='boss'||event==='wave'||event==='win')musicVoice(track,root*2,at+.08,.45,.04,'sine')}
+    track.step++;track.nextBeat=at+60/theme.bpm;
+  }
+  function startMusicTrack(key){
+    if(!audioContext)return;const theme=musicThemes[key]||musicThemes.home;
+    const bus=audioContext.createGain();bus.gain.setValueAtTime(.0001,audioContext.currentTime);bus.connect(audioContext.destination);
+    const track={key,theme,bus,step:0,nextBeat:audioContext.currentTime+.06,pendingEvent:'',timer:null};
+    track.timer=setInterval(()=>{if(!audioContext||audioContext.state!=='running')return;const horizon=audioContext.currentTime+.12;while(track.nextBeat<horizon)musicBeat(track,track.nextBeat)},90);
+    const now=audioContext.currentTime;bus.gain.setTargetAtTime(.13,now,.45);
+    const old=musicTrack;musicTrack=track;musicSceneKey=key;
+    if(old){old.bus.gain.cancelScheduledValues(now);old.bus.gain.setTargetAtTime(.0001,now,.38);setTimeout(()=>{clearInterval(old.timer);try{old.bus.disconnect()}catch{}},1900)}
+  }
+  function syncMusicScene(){
+    if(!audioContext)return;let key=mode;
+    if(mode==='game')key=phase==='won'?'won':phase==='lost'?'lost':'game';
+    if(key==='home'||musicThemes[key]){if(key!==musicSceneKey)startMusicTrack(key);if(key==='game'&&musicTrack?.key==='game'){
+      const bpm=phase!=='playing'?musicThemes[phase]?.bpm:bossWave?132:Math.min(126,108+Math.max(0,wave-1)*1.5);
+      musicTrack.theme.bpm=bpm;
+    }}
+  }
+  function musicEvent(name){if(!audioContext||!musicTrack)return;const now=performance.now();if(now-musicEventAt<90)return;musicEventAt=now;musicTrack.pendingEvent=name}
   let gachaSpinTimer=0;
+  let audioContext=null;
+  let audioMaster=null;
+  function initAudio(){
+    if(!audioContext){
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtx)return;
+      audioContext=new AudioCtx();
+      audioMaster=audioContext.createGain();
+      audioMaster.gain.value=.8;
+      audioMaster.connect(audioContext.destination);
+    }
+    if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+  }
+  function audioGesture(){initAudio();syncMusicScene()}
   function rollGacha(){let roll=Math.random()*gachaTable.reduce((sum,r)=>sum+r.weight,0);let category=gachaTable[0];for(const r of gachaTable){if(roll<r.weight){category=r;break}roll-=r.weight}const fish=category.fish[Math.floor(Math.random()*category.fish.length)];return {category,fish}}
   function getEquippedFish(){const id=save.equippedFish;for(const category of gachaTable){const fish=category.fish.find(f=>f.id===id);if(fish)return {category,fish}}return null}
   function drawFishPattern(fish,x,y,scale){if(!fish)return;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha=.9;ctx.fillStyle=fish.accent;const pattern=fish.pattern;
@@ -140,7 +195,7 @@
   function netSend(message,except=null){for(const conn of netConnections){if(conn!==except&&conn.open)conn.send(message)}}
   function netPlayerRecord(){return {id:localNetId,x:player?.x||arena.w/2,y:player?.y||arena.h/2,hp:player?.hp??100,cores:player?.cores||0,angle:player?.angle||0,fish:getEquippedFish()?.fish?.id||'com-azul'}}
   function netSendSnapshot(){if(!netHost||!roomGame||!player)return;netSend({type:'snapshot',players:[netPlayerRecord(),...remotePlayers.map(({id,x,y,hp,cores,angle,fish})=>({id,x,y,hp,cores,angle,fish}))],baseHealth,wave,waveState,bots,shots,phase,dailyFoes:save.daily?.foes||0,dailyCores:save.daily?.cores||0,dailyWave:save.daily?.wave||0})}
-  function netClientInput(){if(!roomGame||netHost||!netConnections.length||!player)return;const ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),move=joy&&Math.hypot(joy.dx,joy.dy)>.1?joy:{dx:ax,dy:ay};netSend({type:'input',ax:move.dx||0,ay:move.dy||0,fire:!!(fireHeld||keys[' ']||keys.j),dash:!!(dashHeld||keys.e||keys.k),angle:player.angle})}
+  function netClientInput(){if(!roomGame||netHost||!netConnections.length||!player)return;const ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),move=joy&&Math.hypot(joy.dx,joy.dy)>.1?joy:{dx:ax,dy:ay};const dash=dashQueued||dashLatched;dashQueued=false;dashLatched=false;netSend({type:'input',ax:move.dx||0,ay:move.dy||0,fire:!!(fireHeld||keys[' ']||keys.j),dash,angle:player.angle})}
   function updateRemotePlayers(dt){for(const p of remotePlayers){if(!p.input)continue;let ax=p.input.ax||0,ay=p.input.ay||0,mag=Math.hypot(ax,ay);if(mag>1){ax/=mag;ay/=mag}if(mag>.1)p.angle=Math.atan2(ay,ax);p.x=clamp(p.x+ax*205*dt,35,arena.w-35);p.y=clamp(p.y+ay*205*dt,35,arena.h-35);p.hp=p.hp??100;p.cores=p.cores||0;p.fireCD=Math.max(0,(p.fireCD||0)-dt);p.dashCD=Math.max(0,(p.dashCD||0)-dt);if(p.input.dash&&p.dashCD<=0){p.dashCD=4.2;p.x=clamp(p.x+Math.cos(p.angle)*85,35,arena.w-35);p.y=clamp(p.y+Math.sin(p.angle)*85,35,arena.h-35)}if(p.input.fire&&p.fireCD<=0&&phase==='playing'){p.fireCD=.24;const a=p.input.angle??p.angle;shots.push({x:p.x+Math.cos(a)*26,y:p.y+Math.sin(a)*26,vx:Math.cos(a)*540,vy:Math.sin(a)*540,life:.85,owner:'hero',damage:25})}}}
   function netHandleMessage(message,from=null){
     if(!message||typeof message!=='object')return;
@@ -148,7 +203,7 @@
     if(message.type==='player'){const id=message.id||from?.peer;if(!id)return;let p=remotePlayers.find(r=>r.id===id);if(!p){p={id};remotePlayers.push(p)}Object.assign(p,{x:message.x,y:message.y,hp:message.hp,angle:message.angle,fish:message.fish})}
     if(message.type==='input'&&netHost){const id=message.id||from?.peer;let p=remotePlayers.find(r=>r.id===id);if(p){p.input={ax:message.ax||0,ay:message.ay||0,fire:!!message.fire,dash:!!message.dash,angle:message.angle||0}}}
     if(message.type==='start'&&!netHost){freshGame(true);const snap=message.snapshot||{};wave=snap.wave??1;baseHealth=snap.baseHealth??baseHealth;baseMaxHealth=snap.baseMaxHealth??baseMaxHealth;if(Array.isArray(snap.bots))bots=snap.bots;if(Array.isArray(snap.shots))shots=snap.shots;mode='game';return}
-    if(message.type==='snapshot'&&!netHost){netSnapshot=message;remotePlayers=(message.players||[]).filter(p=>p.id!==localNetId);const own=(message.players||[]).find(p=>p.id===localNetId);if(own){player.hp=own.hp??player.hp;player.cores=own.cores??player.cores}baseHealth=message.baseHealth??baseHealth;wave=message.wave??wave;waveState=message.waveState||waveState;if(Array.isArray(message.bots))bots=message.bots;if(Array.isArray(message.shots))shots=message.shots;if(message.phase&&message.phase!==phase){phase=message.phase;if(phase!=='playing')endGame(phase==='won')}ensureDaily();if(message.dailyFoes!=null)save.daily.foes=Math.max(save.daily.foes||0,message.dailyFoes);if(message.dailyCores!=null)save.daily.cores=Math.max(save.daily.cores||0,message.dailyCores);if(message.dailyWave!=null)save.daily.wave=Math.max(save.daily.wave||0,message.dailyWave);persist()}
+    if(message.type==='snapshot'&&!netHost){netSnapshot=message;remotePlayers=(message.players||[]).filter(p=>p.id!==localNetId);const own=(message.players||[]).find(p=>p.id===localNetId);if(own){const distance=Math.hypot(player.x-own.x,player.y-own.y);if(distance>120||!Number.isFinite(player.x)||!Number.isFinite(player.y)){player.x=own.x;player.y=own.y}else{const amount=Math.min(.35,.12+.08*Math.min(distance/120,1));player.x+=(own.x-player.x)*amount;player.y+=(own.y-player.y)*amount}player.hp=own.hp??player.hp;player.cores=own.cores??player.cores;player.angle=own.angle??player.angle}baseHealth=message.baseHealth??baseHealth;wave=message.wave??wave;waveState=message.waveState||waveState;if(Array.isArray(message.bots))bots=message.bots;if(Array.isArray(message.shots))shots=message.shots;if(message.phase&&message.phase!==phase){phase=message.phase;if(phase!=='playing'){musicEvent(phase==='won'?'win':'loss');ensureDaily();save.daily.wave=Math.max(save.daily.wave||0,wave);persist();}}ensureDaily();if(message.dailyFoes!=null)save.daily.foes=Math.max(save.daily.foes||0,message.dailyFoes);if(message.dailyCores!=null)save.daily.cores=Math.max(save.daily.cores||0,message.dailyCores);if(message.dailyWave!=null)save.daily.wave=Math.max(save.daily.wave||0,message.dailyWave);persist()}
   }
   function netConnect(peerConnection){
     if(netConnections.length>=3){peerConnection.close();return}
@@ -180,7 +235,7 @@
   function drawEquip(){buttons=[];bg();backButton();header('Elige tu pez','Equipa una skin antes de defender la base.');const unlocked=[gachaTable[0].fish[0],...gachaTable.flatMap(r=>r.fish).filter(f=>(save.fishCollection||[]).includes(f.id))],equipped=getEquippedFish()?.fish||unlocked[0],cols=W<700?2:4,gap=12,cw=Math.min(190,(W-48-gap*(cols-1))/cols),ch=150,total=cols*cw+(cols-1)*gap,startX=(W-total)/2,startY=H*.24;unlocked.forEach((fish,i)=>{const x=startX+(i%cols)*(cw+gap),y=startY+Math.floor(i/cols)*(ch+gap),rarity=gachaTable.find(r=>r.fish.some(f=>f.id===fish.id));panel(x,y,cw,ch);renderFish(x+cw/2,y+49,.72,0,fish,false);text(fish.name,x+cw/2,y+95,Math.min(13,cw*.09),rarity?.color||'#c5f36b',800,'center');badge(fish.id===(equipped?.id||'com-azul')?'EQUIPADO':'ELEGIR',x+cw/2-55,y+111,110,fish.id===(equipped?.id||'com-azul')?'#c5f36b':'#9aa7bb');buttons.push({id:'equip:'+fish.id,x,y,w:cw,h:ch})});button('openShop','＋  Conseguir peces',W/2-115,H-75,230,46,'ghost');text(`${unlocked.length} pez${unlocked.length===1?'':'es'} desbloqueado${unlocked.length===1?'':'s'}`,W/2,H-101,11,'#8794aa',600,'center')}
   function drawFriends(){buttons=[];bg();backButton();header('Escuadrón online','Cooperativo de supervivencia · máximo 4 jugadores.');const mobile=W<700,w=mobile?W-48:500,x=(W-w)/2,y=mobile?H*.2:H*.22,h=mobile?H*.66:440;panel(x,y,w,h);text('SALA COOPERATIVA',x+w/2,y+33,11,'#8794aa',800,'center');text(roomCode||'— — — —',x+w/2,y+80,Math.min(35,w*.08),'#c5f36b',800,'center');text(netStatus,x+w/2,y+112,12,netReady?'#9af2ec':'#aab5c7',600,'center');button('create','＋  Crear sala online',x+24,y+137,w-48,46,'primary');button('join','⌕  Unirse con código',x+24,y+193,w-48,46,'ghost');text(`Jugadores conectados: ${1+netConnections.length} / 4`,x+w/2,y+260,14,'#f1f4fa',700,'center');text('Comparte el ID de sala con tu equipo. Cada jugador controla su pez.',x+w/2,y+289,11,'#8995a9',500,'center');text('La conexión P2P usa PeerJS; ambos necesitan internet.',x+w/2,y+309,10,'#697790',500,'center');button('startRoom','¡Defender la base!',x+24,y+h-70,w-48,48,netHost?'primary':'ghost');if(!netHost)text('Solo quien crea la sala puede iniciar.',x+w/2,y+h-91,10,'#77859b',500,'center')
   }
-  const arena={w:1900,h:1400};let player,bots=[],crates=[],loot=[],foods=[],shots=[],particles=[],walls=[],bushes=[],elapsed=0,phase='playing',fireHeld=false,dashHeld=false,joy=null,roomGame=false,matchMode='survival',abandoned=false;
+  const arena={w:1900,h:1400};let player,bots=[],crates=[],loot=[],foods=[],shots=[],particles=[],walls=[],bushes=[],elapsed=0,phase='playing',fireHeld=false,dashQueued=false,dashLatched=false,joy=null,roomGame=false,matchMode='survival',abandoned=false;
   let wave=1,waveState='active',waveDelay=0,bossWave=false,bossName='';
   let loading=false,loadingStart=0,loadingDuration=2200;
   const keys={};
@@ -202,7 +257,7 @@
   function nearBush(x,y){return bushes.some(b=>Math.hypot(x-b.x,y-b.y)<b.r*.75)}
   function blocked(x,y,r){for(const q of walls){const cx=clamp(x,q.x,q.x+q.w),cy=clamp(y,q.y,q.y+q.h);if(Math.hypot(x-cx,y-cy)<r)return true}return false}
   function particlesAt(x,y,color,n=9){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),sp=rand(30,170);particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.25,.65),max:.65,color,r:rand(2,5)})}}
-  function shoot(){if(player.fireCD>0)return;player.fireCD=.24;
+  function shoot(){if(player.fireCD>0)return;player.fireCD=.24;musicEvent('shot');
     let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
     let ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
     if(joy&&Math.hypot(joy.dx,joy.dy)>.1){ax=joy.dx;ay=joy.dy}
@@ -211,10 +266,10 @@
     else if(mag>.1)player.angle=Math.atan2(ay,ax);
     let a=player.angle,equipped=getEquippedFish(),damage=equipped?.fish.damage||25;
     shots.push({x:player.x+Math.cos(a)*26,y:player.y+Math.sin(a)*26,vx:Math.cos(a)*540,vy:Math.sin(a)*540,life:.85,owner:'hero',damage});particlesAt(player.x+Math.cos(a)*25,player.y+Math.sin(a)*25,equipped?.fish.accent||'#d7f878',3)}
-  function dash(){if(player.dashCD>0||phase!=='playing')return;player.dash=.22;player.dashCD=4.2;player.invuln=.34;let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy){ax=joy.dx;ay=joy.dy}if(!ax&&!ay){ax=Math.cos(player.angle);ay=Math.sin(player.angle)}let l=Math.hypot(ax,ay)||1;player.vx=ax/l*690;player.vy=ay/l*690;player.angle=Math.atan2(ay,ax);particlesAt(player.x,player.y,'#c5f36b',12)}
+  function dash(){if(player.dashCD>0||phase!=='playing')return;player.dash=.22;player.dashCD=4.2;musicEvent('dash');player.invuln=.34;let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy){ax=joy.dx;ay=joy.dy}if(!ax&&!ay){ax=Math.cos(player.angle);ay=Math.sin(player.angle)}let l=Math.hypot(ax,ay)||1;player.vx=ax/l*690;player.vy=ay/l*690;player.angle=Math.atan2(ay,ax);particlesAt(player.x,player.y,'#c5f36b',12)}
   function grantPassRewards(){save.battleClaimed=save.battleClaimed||[];[[100,'coins',50],[200,'gems',20],[300,'skin',1]].forEach(([at,type,amount],i)=>{if(save.battleXp>=at&&!save.battleClaimed.includes(i)){save.battleClaimed.push(i);if(type==='coins')save.coins+=amount;else if(type==='gems')save.gems+=amount;else if(!save.ownedSkins.includes('Abisal')){save.ownedSkins.push('Abisal');save.skin=true}toast(`¡Recompensa del pase desbloqueada: ${type==='skin'?'Skin abisal':`+${amount} ${type}`}!`)}})}
-  function endGame(won,leave=false){if(phase!=='playing')return;phase=won?'won':'lost';abandoned=leave;save.battleXp=(save.battleXp||0)+(won?70:leave?10:25)+Math.floor(elapsed/3);ensureDaily();save.daily.wave=Math.max(save.daily.wave||0,wave);save.daily.cores=Math.max(save.daily.cores||0,player.cores);grantPassRewards();persist();if(won){save.cores+=player.cores;save.coins+=35+player.cores*4;save.wins++;persist();particlesAt(player.x,player.y,'#c5f36b',42);toast(`¡Supervivencia perfecta! +${35+player.cores*4} monedas`)}else{save.losses=(save.losses||0)+1;if(leave){save.lastAbandon={mode:'survival',wave,at:Date.now()};persist();toast(`Supervivencia abandonada en la oleada ${wave}.`)}else{persist();toast(`¡Oleada perdida! ${player.cores} núcleos quedaron atrás.`)}}}
-  function updateGame(dt){if(phase!=='playing')return;if(roomGame&&!netHost){let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy){ax=joy.dx;ay=joy.dy}let mag=Math.hypot(ax,ay);if(mag>1){ax/=mag;ay/=mag}if(mag>.1){player.angle=Math.atan2(ay,ax);player.x=clamp(player.x+ax*205*dt,35,arena.w-35);player.y=clamp(player.y+ay*205*dt,35,arena.h-35)}if(dashHeld||keys.e||keys.k){dashHeld=false;let a=mag>.1?Math.atan2(ay,ax):player.angle;player.x=clamp(player.x+Math.cos(a)*85,35,arena.w-35);player.y=clamp(player.y+Math.sin(a)*85,35,arena.h-35)}netPulse+=dt;if(netPulse>=.05){netPulse=0;netClientInput()}return}elapsed+=dt;player.fireCD=Math.max(0,player.fireCD-dt);player.dashCD=Math.max(0,player.dashCD-dt);player.invuln=Math.max(0,player.invuln-dt);
+  function endGame(won,leave=false){if(phase!=='playing')return;phase=won?'won':'lost';abandoned=leave;musicEvent(won?'win':'loss');save.battleXp=(save.battleXp||0)+(won?70:leave?10:25)+Math.floor(elapsed/3);ensureDaily();save.daily.wave=Math.max(save.daily.wave||0,wave);save.daily.cores=Math.max(save.daily.cores||0,player.cores);grantPassRewards();persist();if(won){save.cores+=player.cores;save.coins+=35+player.cores*4;save.wins++;persist();particlesAt(player.x,player.y,'#c5f36b',42);toast(`¡Supervivencia perfecta! +${35+player.cores*4} monedas`)}else{save.losses=(save.losses||0)+1;if(leave){save.lastAbandon={mode:'survival',wave,at:Date.now()};persist();toast(`Supervivencia abandonada en la oleada ${wave}.`)}else{persist();toast(`¡Oleada perdida! ${player.cores} núcleos quedaron atrás.`)}}}
+  function updateGame(dt){if(phase!=='playing')return;if(roomGame&&!netHost){netPulse+=dt;if(netPulse>=.05){netPulse=0;netClientInput()}return}elapsed+=dt;player.fireCD=Math.max(0,player.fireCD-dt);player.dashCD=Math.max(0,player.dashCD-dt);player.invuln=Math.max(0,player.invuln-dt);
     let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy){ax=joy.dx;ay=joy.dy}let mag=Math.hypot(ax,ay);if(mag>1){ax/=mag;ay/=mag}if(mag>.1){player.angle=Math.atan2(ay,ax)}
     if(player.dash>0){player.dash-=dt;player.x+=player.vx*dt;player.y+=player.vy*dt;if(player.dash<=0){player.vx=0;player.vy=0}}else{let equipped=getEquippedFish(),speed=equipped?.fish.speed||210;player.x+=ax*speed*dt;player.y+=ay*speed*dt}
     player.x=clamp(player.x,35,arena.w-35);player.y=clamp(player.y,35,arena.h-35);if(blocked(player.x,player.y,player.r)){player.x-=ax*210*dt;player.y-=ay*210*dt}
