@@ -648,7 +648,7 @@ function shoot(){
   flash.position.copy(origin);scene.add(flash);
   particles.push({mesh:flash,vel:new THREE.Vector3(),life:6});
 
-  projectiles.push({mesh:p,vel:dir.multiplyScalar(.62),life:120,damage:2+abilityLevels.power});
+  projectiles.push({mesh:p,vel:dir.multiplyScalar(37),life:2.4,damage:2+abilityLevels.power});
 }
 addEventListener('pointerdown',e=>{if(e.target.closest('#attack'))shoot()});
 const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null,joyRect;
@@ -995,11 +995,17 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 let mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.y;
 const len=Math.hypot(mx,mz);
 if(len>1){mx/=len;mz/=len}
-const swiftSpeed=.14*Math.pow(1.12,abilityLevels.swift);
-player.position.x+=mx*swiftSpeed;
-player.position.z+=mz*swiftSpeed;
-player.position.x=THREE.MathUtils.clamp(player.position.x,-17,17);
-player.position.z=THREE.MathUtils.clamp(player.position.z,-17,17);
+const swiftSpeed=8.4*Math.pow(1.12,abilityLevels.swift);
+player.position.x+=mx*swiftSpeed*dt;
+player.position.z+=mz*swiftSpeed*dt;
+// El círculo jugable coincide con el borde interior del terreno, no con el radio máximo.
+const mapRadius=17.8;
+const playerRadius=Math.hypot(player.position.x,player.position.z);
+if(playerRadius>mapRadius){
+  const scale=mapRadius/playerRadius;
+  player.position.x*=scale;
+  player.position.z*=scale;
+}
 if(len>.05){
   // El modelo mira por su eje +X; el joystick/teclado lo convierte directamente en esa dirección.
   joystickDirection={x:mx,z:mz};
@@ -1014,8 +1020,8 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
  for(let i=projectiles.length-1;i>=0;i--){
     const p=projectiles[i];
     const previous=p.mesh.position.clone();
-    p.mesh.position.add(p.vel);
-    p.life--;
+    p.mesh.position.addScaledVector(p.vel,dt);
+    p.life-=dt;
     let hit=false;
     for(let j=enemies.length-1;j>=0;j--){
       const e=enemies[j];
@@ -1060,8 +1066,19 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
     if(hit||p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}
   }
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];const to=player.position.clone().sub(e.group.position);const d=to.length();to.y=0;if(d>0)to.normalize();if(e.boss){e.specialTimer-=dt;if(e.specialState==='approach'&&e.specialTimer>0&&e.specialTimer<=1.1){if(e.telegraphRing){e.telegraphRing.visible=true;e.telegraphRing.material.opacity=.55+Math.abs(Math.sin(t*11))*0.45;e.telegraphRing.scale.setScalar(1+Math.abs(Math.sin(t*11))*0.12)} }else if(e.telegraphRing){e.telegraphRing.visible=false}if(e.specialState==='approach'&&e.specialTimer<=0){e.specialState='charge';e.chargeDir.copy(to).normalize();e.chargeTime=.72;if(e.telegraphRing)e.telegraphRing.visible=false;burst(e.group.position,0xff6688);GameAudio.sfx('boss')}else if(e.specialState==='charge'){e.group.position.add(e.chargeDir.clone().multiplyScalar(dt*7.4));e.chargeTime-=dt;if(e.chargeTime<=0){e.specialState='approach';e.specialTimer=Math.max(2.1,4.2-Math.floor(wave/5)*.18)}}else e.group.position.add(to.multiplyScalar(e.speed*dt))}else e.group.position.add(to.multiplyScalar(e.speed*dt));e.group.lookAt(player.position.x,e.group.position.y,player.position.z);e.group.userData.tail.rotation.y=Math.sin(t*(e.boss?6:9)+i)*.5;e.group.position.y=e.group.userData.baseY+Math.sin(t*4+i)*.035;if(d<(e.boss?1.9:1.05)&&!e.hitCooldown){damagePlayer(e);e.hitCooldown=true;setTimeout(()=>e.hitCooldown=false,900)}if(e.boss){document.getElementById('bossfill').style.width=(100*e.hp/e.maxHp)+'%'}} }
-for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.add(p.vel);p.vel.y-=.008;p.life--;if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
- for(const remote of remotePlayers.values()){remote.group.userData.tail.rotation.y=Math.sin(t*10)*.4;remote.group.position.y=.35+Math.sin(t*4)*.04}camera.position.x+=((player?.position.x||0)-camera.position.x)*.04;camera.position.y+=((19+(player?.position.y||0)*.12)-camera.position.y)*.04;camera.position.z+=(24+(player?.position.z||0)*.18-camera.position.z)*.04;camera.lookAt(player?.position.x||0,0,player?.position.z||0);
+for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.addScaledVector(p.vel,dt*60);p.vel.y-=.008*dt*60;p.life-=dt*60;if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
+ for(const remote of remotePlayers.values()){remote.group.userData.tail.rotation.y=Math.sin(t*10)*.4;remote.group.position.y=.35+Math.sin(t*4)*.04}
+ const targetX=player?.position.x||0,targetZ=player?.position.z||0;
+ const aspect=innerWidth/innerHeight;
+ const portrait=aspect<1;
+ const viewScale=portrait?1.18:THREE.MathUtils.clamp(1.05/aspect,.88,1.12);
+ const desiredY=19*viewScale+(player?.position.y||0)*.12;
+ const desiredZ=(24*viewScale)+(portrait?1.8:0)+(targetZ*.18);
+ const cameraBlend=1-Math.exp(-dt*4.2);
+ camera.position.x=THREE.MathUtils.lerp(camera.position.x,targetX,cameraBlend);
+ camera.position.y=THREE.MathUtils.lerp(camera.position.y,desiredY,cameraBlend);
+ camera.position.z=THREE.MathUtils.lerp(camera.position.z,desiredZ,cameraBlend);
+ camera.lookAt(targetX,0,targetZ);
  for(const e of enemies){
    if(!e.health)continue;
    const worldPos=e.group.position.clone();worldPos.y+=(e.boss?2.15:1.35)*e.group.scale.y;
@@ -1071,7 +1088,34 @@ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.add(
    if(visible){e.health.style.left=((screenPos.x*.5+.5)*innerWidth)+'px';e.health.style.top=((-.5*screenPos.y+.5)*innerHeight)+'px'}
  }
  renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+let resizeFrame=0;
+function updateViewport(){
+  if(resizeFrame)cancelAnimationFrame(resizeFrame);
+  resizeFrame=requestAnimationFrame(()=>{
+    resizeFrame=0;
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.35:1.7));
+    renderer.setSize(innerWidth,innerHeight,false);
+  });
+}
+addEventListener('resize',updateViewport,{passive:true});
+addEventListener('orientationchange',updateViewport,{passive:true});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)clock.stop();
+  else clock.start();
+});
+renderer.domElement.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  showStartupError('la recuperación de WebGL',new Error('El contexto WebGL se perdió. Recarga la página para reiniciar el motor gráfico.'));
+},{passive:false});
+addEventListener('beforeunload',()=>{
+  if(roomSocket?.readyState===WebSocket.OPEN||roomSocket?.readyState===WebSocket.CONNECTING){
+    try{roomSocket.close(1000,'page-unload')}catch{}
+  }
+  clock.stop();
+  renderer.dispose();
+});
 requestAnimationFrame(()=>{
   showLoading('PREPARANDO EL OCÉANO','Sincronizando peces, oleadas y sonido…',showMainMenu);
 });
