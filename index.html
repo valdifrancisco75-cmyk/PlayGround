@@ -54,6 +54,9 @@
     .menu-button,#play,.mission-bar{transition:filter .15s,transform .15s}.menu-button:hover,#play:hover,.mission-bar:hover{filter:brightness(1.08)}
     .roulette:active,.mission-bar:active,#play:active{transform:translateY(3px)}
     #result{display:none;place-items:center;background:linear-gradient(180deg,rgba(8,34,59,.3),rgba(5,18,33,.82))}
+    .pause-btn{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(64px,env(safe-area-inset-top));z-index:12;width:48px;height:48px;border:3px solid #0a1628;border-radius:14px;background:linear-gradient(#62def0,#1b96db);box-shadow:0 4px 0 #07111f;color:white;font:900 22px inherit;pointer-events:auto;cursor:pointer;touch-action:manipulation}.pause-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #07111f}.pause-btn:focus-visible,.leave-confirm-actions button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    #leaveConfirm{position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(3,10,22,.78);backdrop-filter:blur(5px);pointer-events:auto;touch-action:manipulation}#leaveConfirm.show{display:grid}.leave-confirm-card{width:min(420px,92vw);padding:18px;border:4px solid #0a1628;border-radius:22px;background:linear-gradient(180deg,#1d4d82,#102c4e);box-shadow:0 10px 0 #071321,0 22px 60px rgba(0,0,0,.65);text-align:center}.leave-confirm-card h2{margin:0 0 8px;color:#ffe45c;text-transform:uppercase;text-shadow:0 3px #071321}.leave-confirm-card p{margin:0 0 16px;color:#d4efff;font-size:13px;line-height:1.35}.leave-confirm-actions{display:flex;justify-content:center;gap:10px}.leave-confirm-actions button{min-width:150px;min-height:48px;border:3px solid #0a1628;border-radius:13px;font:900 13px inherit;color:white;cursor:pointer;box-shadow:0 4px 0 #071321;touch-action:manipulation}.leave-confirm-actions button:active{transform:translateY(3px);box-shadow:0 1px 0 #071321}.leave-confirm-cancel{background:linear-gradient(#62def0,#1b96db)}.leave-confirm-accept{background:linear-gradient(#ff7d82,#d64a5d)}
+    @media(max-width:520px){.leave-confirm-actions{flex-direction:column}.leave-confirm-actions button{width:100%;min-width:0}.pause-btn{top:max(56px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:44px;height:44px}}
     .room-settings{position:absolute;left:50%;bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);width:min(290px,82vw);display:grid;gap:3px;z-index:3}
     .room-row{display:flex;gap:4px}.room-panel{padding:5px;border:2px solid #101b32;border-radius:13px;background:rgba(10,38,69,.94);box-shadow:0 3px 0 #101b32}.room-panel input{min-width:0;width:78px;height:28px;border:2px solid #101b32;border-radius:7px;text-align:center;font:900 12px Arial,sans-serif;text-transform:uppercase;color:#17334d;background:#eafaff;touch-action:auto}.room-panel button,.auto-toggle,.leave-room{height:28px;border:2px solid #101b32;border-radius:8px;background:linear-gradient(#62def0,#1b96db);color:white;font:900 8px Arial,sans-serif;box-shadow:0 2px 0 #101b32;cursor:pointer;touch-action:manipulation}.room-panel button{flex:1}.room-code{display:flex;align-items:center;gap:3px}.room-code input{flex:1;width:auto}.room-share{display:none;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;margin-top:6px;padding:7px 9px;border:2px solid #ffe45c;border-radius:10px;background:linear-gradient(120deg,#163d65,#102b49);box-shadow:inset 0 0 0 1px #ffffff20}.room-share.show{display:grid}.room-share-label{grid-column:1/-1;color:#aee8ff;font-size:8px;font-weight:900;letter-spacing:1.1px;text-align:left}.room-share-code{color:#ffe45c;font:1000 25px/1.05 'Courier New',monospace;letter-spacing:5px;text-shadow:0 2px #071321}.room-share button{min-width:70px;padding:0 8px;background:linear-gradient(#fff06b,#f5ad25);color:#55340a;font-size:9px}.room-share-meta{grid-column:1/-1;color:#d4ecff;font-size:8px;font-weight:800;text-align:left}.room-share-meta b{color:#71f0d0}.room-status{display:none;min-height:10px;padding-top:4px;color:#ffe45c;font-size:8px;text-align:center}.room-status.active{display:block}.leave-room{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(72px,env(safe-area-inset-top));z-index:9;display:none;width:96px;background:linear-gradient(#ff7d82,#d64a5d)}
     @media(max-width:700px){.room-settings{bottom:max(88px,calc(env(safe-area-inset-bottom) + 88px));width:min(270px,84vw)}.room-panel{padding:3px}.room-panel input{width:64px;font-size:11px}.room-panel button,.auto-toggle,.leave-room{font-size:8px}.leave-room{top:max(64px,env(safe-area-inset-top))}}
@@ -201,7 +204,8 @@
   <div id="bossbar"><label id="bossName">TIBURÓN BRUTO</label><div id="bossfillbg"><div id="bossfill"></div></div><div class="boss-move" id="bossMove" aria-live="polite"></div></div>
   <div class="abilities-hud" id="abilitiesHud" aria-label="Habilidades del jugador"></div>
   <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
-  <button class="attack" id="attack">●</button>
+  <button class="attack" id="attack" type="button" aria-label="Disparar">●</button>
+  <button class="pause-btn" id="pauseBtn" type="button" aria-label="Pausar y abrir opciones de salida" title="Pausa">Ⅱ</button>
 </div>
 <div id="menu">
   <header class="menu-brand"><h1 class="logo"><i>FISH</i> BLAST <em>ARENA</em></h1><small>¡DOMINA EL OCÉANO!</small></header>
@@ -229,6 +233,16 @@
   <button id="play">▶ INICIAR</button><div class="menu-toast" id="menuToast" role="status"></div>
 </div>
 <div id="result"><div class="card"><h2 class="result-title" id="resultTitle">VICTORIA</h2><div class="stats"><div class="stat">OLEADA<b id="finalWave">0</b></div><div class="stat">BAJAS<b id="finalKills">0</b></div></div><button class="btn" id="restart">OTRA VEZ</button></div></div>
+<div id="leaveConfirm" role="dialog" aria-modal="true" aria-labelledby="leaveConfirmTitle" aria-describedby="leaveConfirmText" aria-hidden="true">
+  <section class="leave-confirm-card">
+    <h2 id="leaveConfirmTitle">¿Abandonar la partida?</h2>
+    <p id="leaveConfirmText">Volverás al menú y se cerrará tu conexión a la sala.</p>
+    <div class="leave-confirm-actions">
+      <button class="leave-confirm-cancel" id="cancelLeave" type="button">CONTINUAR JUGANDO</button>
+      <button class="leave-confirm-accept" id="confirmLeave" type="button">ABANDONAR</button>
+    </div>
+  </section>
+</div>
 <div id="abilityModal" aria-hidden="true">
   <div class="ability-panel" role="dialog" aria-modal="true" aria-labelledby="abilityTitle">
     <span class="ability-kicker" id="abilityKicker">OLEADA 5 SUPERADA</span>
@@ -325,7 +339,41 @@ async function copyRoomCode(){
   if(copied){copyRoomCodeButton.textContent='¡COPIADO!';copyRoomCodeButton.style.background='linear-gradient(#72edb6,#24bc7b)';setRoomStatus(`Código ${roomCode} copiado al portapapeles.`);setTimeout(()=>{copyRoomCodeButton.textContent='COPIAR';copyRoomCodeButton.style.background='' },1600)}else{setRoomStatus(`No se pudo copiar. Código: ${roomCode}`)}
 }
 copyRoomCodeButton.addEventListener('click',copyRoomCode);
-leaveRoomButton.addEventListener('click',()=>{if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'leave'}));roomCode=null;roomPlayerId=null;roomAction=null;clearRemotePlayers();leaveRoomButton.style.display='none';setRoomStatus('Modo local disponible');if(roomSocket){const socket=roomSocket;roomSocket=null;socket.close()}});
+
+const leaveConfirm=document.getElementById('leaveConfirm');
+let leaveWasPlaying=false;
+function openLeaveConfirm(){
+  leaveWasPlaying=playing;
+  playing=false;
+  leaveConfirm.classList.add('show');
+  leaveConfirm.setAttribute('aria-hidden','false');
+  document.getElementById('cancelLeave').focus();
+}
+function closeLeaveConfirm(){
+  leaveConfirm.classList.remove('show');
+  leaveConfirm.setAttribute('aria-hidden','true');
+  playing=leaveWasPlaying;
+}
+function leaveToMenu(){
+  if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'leave'}));
+  roomCode=null;roomPlayerId=null;roomAction=null;
+  clearRemotePlayers();leaveRoomButton.style.display='none';updateRoomDisplay();setRoomStatus('Modo local disponible');
+  if(roomSocket){const socket=roomSocket;roomSocket=null;socket.close()}
+  leaveConfirm.classList.remove('show');leaveConfirm.setAttribute('aria-hidden','true');
+  playing=false;abilityPending=false;
+  document.getElementById('abilityModal').classList.remove('show');document.getElementById('abilityModal').setAttribute('aria-hidden','true');
+  document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';
+  document.getElementById('abilitiesHud').classList.remove('show');
+  document.getElementById('menu').style.display='block';document.getElementById('audioDock').classList.add('menu-open');
+  if(document.pointerLockElement)document.exitPointerLock?.();
+  GameAudio.setMode('menu');
+}
+leaveRoomButton.addEventListener('click',openLeaveConfirm);
+document.getElementById('pauseBtn').addEventListener('click',openLeaveConfirm);
+document.getElementById('cancelLeave').addEventListener('click',closeLeaveConfirm);
+document.getElementById('confirmLeave').addEventListener('click',leaveToMenu);
+leaveConfirm.addEventListener('click',e=>{if(e.target===leaveConfirm)closeLeaveConfirm()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&leaveConfirm.classList.contains('show')){e.preventDefault();closeLeaveConfirm()}else if(e.key==='Escape'&&playing){e.preventDefault();openLeaveConfirm()}});
 const autoAttackToggle=document.getElementById('autoAttackToggle');function updateAutoAttackButton(){autoAttackToggle.textContent=`ATAQUE AUTOMÁTICO: ${autoAttack?'SÍ':'NO'}`;autoAttackToggle.classList.toggle('off',!autoAttack);autoAttackToggle.setAttribute('aria-pressed',String(autoAttack))}updateAutoAttackButton();
 autoAttackToggle.addEventListener('click',()=>{autoAttack=!autoAttack;try{localStorage.setItem(GAME_PREFS_KEY,JSON.stringify({autoAttack}))}catch{}updateAutoAttackButton()});
 function spawnWave(){enemies.forEach(e=>scene.remove(e.group));enemies=[];boss=null;document.getElementById('bossbar').style.display='none';guardCharges=abilityLevels.guard;renderAbilities();let count=Math.min(3+Math.floor(wave*.65),18);if(wave%5===0){count=Math.max(2,count-3);spawnEnemy(true)}for(let i=0;i<count;i++)spawnEnemy(false);document.getElementById('waveLabel').textContent=`OLEADA ${wave}`;updateLabels();GameAudio.setIntensity(boss?2:wave>=6?1:0)}
