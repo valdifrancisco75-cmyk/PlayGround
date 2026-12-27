@@ -145,9 +145,50 @@
     .wheel-wrap{width:min(250px,65vw);aspect-ratio:1;margin:14px auto;border:10px solid #101b32;border-radius:50%;background:conic-gradient(#ff5757 0 45deg,#ffc940 45deg 90deg,#55d9a1 90deg 135deg,#45c5ff 135deg 180deg,#b38aff 180deg 225deg,#ff8e47 225deg 270deg,#60dcdf 270deg 315deg,#ff6c9d 315deg);box-shadow:0 0 0 5px #ffe14d,0 8px 0 #071321;display:grid;place-items:center;transition:transform 2.8s cubic-bezier(.12,.72,.12,1);position:relative}.wheel-wrap:after{content:"🎁";display:grid;place-items:center;width:54px;height:54px;border:4px solid #101b32;border-radius:50%;background:#fff2b0;font-size:28px}.wheel-pointer{font-size:28px;line-height:1;color:#ffe14d;text-shadow:0 2px #081321}.daily-note{min-height:20px;color:#c7ecff;font-size:12px;font-weight:800}
     @media(prefers-reduced-motion:reduce){.hero-fish{animation:none}.ability-panel{animation:none}.wheel-wrap{transition:none}}
     @media(pointer:coarse){.joystick,.attack{display:grid}.joystick{touch-action:none}.attack{display:grid}}
+    /* Loading horizontal amplio */
+    #loading-screen{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 40%,#35c8e8 0,#0879bf 65%,#062c55 100%);transition:opacity .45s ease,visibility .45s ease}
+    #loading-screen.ready{opacity:0;visibility:hidden;pointer-events:none}
+    .loading-card{width:min(760px,94vw);min-height:190px;display:grid;grid-template-columns:minmax(115px,190px) 1fr;align-items:center;gap:clamp(18px,4vw,42px);padding:clamp(18px,4vw,34px);border:4px solid #344c68;border-radius:26px;background:rgba(12,28,48,.94);box-shadow:0 10px 0 #071321,0 22px 50px #0019}
+    .loading-mark{width:min(25vw,155px);aspect-ratio:1;display:grid;place-items:center;margin:auto;border:5px solid #fff176;border-radius:50%;background:radial-gradient(circle,#fff987 0 8%,#ffb52e 10% 66%,#e95837 68%);box-shadow:0 0 0 7px #ffffff30,0 8px 0 #071321;font-size:clamp(64px,11vw,100px);animation:loading-bob 1.5s ease-in-out infinite}
+    .loading-copy{text-align:left}.loading-copy small{font-size:10px;font-weight:900;letter-spacing:3px;color:#8cecff}.loading-copy h2{margin:6px 0 8px;font-size:clamp(23px,5vw,42px);line-height:.95;color:#fff;text-shadow:0 4px #071321}.loading-copy p{margin:0 0 16px;color:#bfeaff;font-size:clamp(11px,1.8vw,14px)}
+    .loading-track{height:13px;overflow:hidden;border:2px solid #071321;border-radius:99px;background:#071a2c;box-shadow:0 3px #071321}.loading-track i{display:block;width:40%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#35d5ff,#ffe45c);animation:loading-progress 1.35s ease-in-out infinite alternate}
+    @keyframes loading-bob{50%{transform:translateY(-7px) rotate(-5deg)}}@keyframes loading-progress{to{width:94%}}
+    @media(max-width:520px){.loading-card{grid-template-columns:90px 1fr;gap:14px;padding:16px;border-radius:20px;min-height:132px}.loading-mark{width:82px;font-size:54px;border-width:4px}.loading-copy small{font-size:8px;letter-spacing:2px}.loading-copy h2{font-size:clamp(20px,6vw,30px)}.loading-copy p{margin-bottom:10px;font-size:10px}}
+
+    /* Menú horizontal ampliado y compacto */
+    @media(min-width:701px) and (min-aspect-ratio:4/5){
+      #menu{background:radial-gradient(ellipse at 38% 50%,#43d9ef 0,#159fe1 43%,#0872c5 100%)}
+      #menu:before{width:min(72vw,88vh);left:39%;top:54%}
+      #menu:after{bottom:-31%;height:48%}
+      .menu-brand{left:max(5vw,36px);top:max(5vh,28px)}.menu-brand .logo{font-size:clamp(34px,4.2vw,56px)}
+      .menu-counters{right:max(5vw,36px);top:max(5vh,28px);gap:7px}
+      .hero{left:39%;top:54%;width:min(47vh,410px)}.hero-fish{font-size:clamp(110px,17vh,180px)}
+      .skins{left:auto;right:max(6vw,42px);top:31%;width:148px;height:56px;font-size:17px}
+      .mission-bar{left:max(5vw,36px);bottom:max(6vh,28px);width:176px;height:44px}
+      #play{right:max(6vw,42px);bottom:max(6vh,28px);width:178px;height:59px;font-size:22px;border-radius:16px}
+      .room-settings{left:auto;right:max(6vw,42px);top:43%;bottom:auto;transform:none;width:min(330px,28vw)}
+      .room-panel{padding:5px;border-radius:13px}.room-panel button,.auto-toggle{height:31px;font-size:9px}.room-panel input{height:31px;width:88px}.room-code input{width:auto}.room-status{font-size:9px}
+      .audio-dock.menu-open{top:max(5vh,28px)}.menu-toast{top:22%}
+    }
+    @media(max-width:700px) and (orientation:landscape){
+      #menu{background:radial-gradient(ellipse at 37% 50%,#43d9ef 0,#159fe1 45%,#0872c5 100%)}
+      #menu:before{width:min(72vw,90vh);left:37%;top:53%}
+      .menu-brand{left:max(3vw,16px);top:max(3vh,10px)}.menu-counters{right:max(3vw,16px);top:max(3vh,10px)}
+      .audio-dock.menu-open{top:max(48px,calc(env(safe-area-inset-top) + 40px))}
+      .hero{left:37%;top:53%;width:min(43vh,220px)}.hero-fish{font-size:clamp(72px,17vh,126px)}
+      .skins{left:auto;right:max(4vw,16px);top:25%;width:118px;height:46px;font-size:15px}
+      .mission-bar{left:max(3vw,16px);bottom:max(4vh,10px);width:148px;height:38px;padding:3px 6px}
+      .mission-icon{font-size:17px}.mission-copy b{font-size:9px}.mission-copy small{font-size:8px}
+      #play{right:max(4vw,16px);bottom:max(4vh,10px);width:142px;height:48px;font-size:18px;border-radius:14px}
+      .room-settings{left:auto;right:max(4vw,16px);top:42%;bottom:auto;transform:none;width:min(270px,37vw)}
+      .room-panel{padding:3px}.room-panel input,.room-panel button,.auto-toggle{height:25px}.room-panel input{width:64px;font-size:10px}.room-panel button,.auto-toggle{font-size:8px}
+    }
+    @media(max-aspect-ratio:4/5){.skins{width:112px;height:46px;font-size:15px}#play{width:min(42vw,172px);height:54px;font-size:19px}.mission-bar{width:min(42vw,162px);height:40px}.room-settings{width:min(250px,82vw)}}
+    @media(prefers-reduced-motion:reduce){.hero-fish,.loading-mark,.loading-track i{animation:none}}
   </style>
 </head>
 <body>
+<div id="loading-screen" role="status" aria-live="polite"><div class="loading-card"><div class="loading-mark" aria-hidden="true">🐟</div><div class="loading-copy"><small>FISH BLAST ARENA</small><h2>PREPARANDO EL OCÉANO</h2><p>Sincronizando peces, oleadas y sonido…</p><div class="loading-track"><i></i></div></div></div></div>
 <div id="game"></div>
 <div class="audio-dock menu-open" id="audioDock" role="group" aria-label="Controles de sonido" title="Banda sonora épica original y efectos de sonido (M: silenciar)">
   <button class="sound-btn" id="muteBtn" type="button" aria-label="Silenciar sonido" aria-pressed="false">🔊</button>
@@ -587,6 +628,12 @@ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.add(
  for(const remote of remotePlayers.values()){remote.group.userData.tail.rotation.y=Math.sin(t*10)*.4;remote.group.position.y=.35+Math.sin(t*4)*.04}camera.position.x+=((player?.position.x||0)-camera.position.x)*.04;camera.position.z+=(15+(player?.position.z||0)*.18-camera.position.z)*.04;camera.lookAt(player?.position.x||0,0,player?.position.z||0);
  renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const hideLoading=()=>document.getElementById('loading-screen')?.classList.add('ready');
+requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(hideLoading,280)));
+</script>
+<script>
+window.addEventListener('load',()=>setTimeout(()=>document.getElementById('loading-screen')?.classList.add('ready'),350));
+setTimeout(()=>document.getElementById('loading-screen')?.classList.add('ready'),10000);
 </script>
 </body>
 </html>
