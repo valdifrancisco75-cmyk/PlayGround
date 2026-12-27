@@ -265,7 +265,72 @@ const rim=new THREE.Mesh(new THREE.TorusGeometry(21,1.1,8,48),new THREE.MeshStan
 for(let i=0;i<35;i++){let r=21+Math.random()*20,a=Math.random()*Math.PI*2;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*0.35,0),new THREE.MeshStandardMaterial({color:0x8dd7cf}));m.position.set(Math.cos(a)*r,.1,Math.sin(a)*r);scene.add(m)}
 const keys={},move={x:0,y:0};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function fishMesh(color=0xffaa36,boss=false){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color,roughness:.65});const body=new THREE.Mesh(new THREE.SphereGeometry(boss?1.35:.72,8,6),mat);body.scale.set(1.25,boss?.9:.75,1);body.castShadow=true;g.add(body);const eyeMat=new THREE.MeshStandardMaterial({color:0xffffff});const pupilMat=new THREE.MeshStandardMaterial({color:0x1a1a1a});for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.12,6,4),eyeMat);eye.position.set(s*(boss?.7:.38),boss?.35:.24,.58);g.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.055,6,4),pupilMat);pupil.position.set(s*(boss?.7:.38),boss?.35:.24,.68);g.add(pupil)}const fin=new THREE.Mesh(new THREE.ConeGeometry(boss?.8:.42,boss?1.5:.8,5),new THREE.MeshStandardMaterial({color,roughness:.7}));fin.rotation.z=Math.PI/2;fin.position.set(- (boss?1.2:.65),0,.1);g.add(fin);const tail=new THREE.Group();const tailMat=new THREE.MeshStandardMaterial({color:boss?0xff4b63:0xffd23c,roughness:.7});const a=new THREE.Mesh(new THREE.ConeGeometry(boss?.72:.38,boss?1.1:.72,3),tailMat);a.rotation.z=-Math.PI/2;a.position.x=-(boss?1.7:.98);tail.add(a);g.add(tail);g.userData.tail=tail;g.userData.baseY=boss?.55:.35;g.position.y=g.userData.baseY;return g}
+function fishMesh(color=0xffaa36,boss=false){
+  const g=new THREE.Group();
+  const s=boss?1.55:1;
+  const mat=new THREE.MeshStandardMaterial({color,roughness:.48,metalness:.04});
+
+  // Cuerpo ovalado y aplanado, con contorno natural en lugar de formas cúbicas.
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.78*s,20,14),mat);
+  body.scale.set(1.38,0.72,0.48);
+  body.castShadow=true;
+  g.add(body);
+
+  // Vientre claro y bandas laterales suavizan el aspecto robótico.
+  const bellyMat=new THREE.MeshStandardMaterial({color:0xffefbe,roughness:.6});
+  const belly=new THREE.Mesh(new THREE.SphereGeometry(.76*s,18,10),bellyMat);
+  belly.scale.set(1.25,0.34,0.5);belly.position.y=-.38*s;belly.castShadow=true;g.add(belly);
+  const stripeMat=new THREE.MeshStandardMaterial({color:boss?0x6a1f53:0xb86e35,roughness:.6});
+  for(const z of [-.39,.39]){
+    const stripe=new THREE.Mesh(new THREE.TorusGeometry(.48*s,.025*s,5,28),stripeMat);
+    stripe.scale.set(1.25,1,.1);stripe.position.set(-.08*s,0,z*s);g.add(stripe);
+  }
+
+  // Cabeza, hocico redondeado y ojos naturales.
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.48*s,16,12),mat);
+  head.scale.set(.9,.82,.68);head.position.x=.72*s;head.castShadow=true;g.add(head);
+  const eyeWhite=new THREE.MeshStandardMaterial({color:0xf7f4d8,roughness:.35});
+  const pupilMat=new THREE.MeshStandardMaterial({color:0x162033,roughness:.25});
+  for(const side of [-1,1]){
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.105*s,10,8),eyeWhite);
+    eye.position.set(.78*s,.22*s,side*.43*s);eye.castShadow=true;g.add(eye);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.048*s,8,6),pupilMat);
+    pupil.position.set(.86*s,.22*s,side*.525*s);g.add(pupil);
+  }
+
+  // Aletas dorsal, pectorales y caudal suaves.
+  const finMat=new THREE.MeshStandardMaterial({color:boss?0xff6688:0xf5a33b,roughness:.55,side:THREE.DoubleSide});
+  const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.48*s,.78*s,3),finMat);
+  dorsal.position.set(-.12*s,.66*s,0);dorsal.rotation.z=.08;dorsal.scale.z=.18;dorsal.castShadow=true;g.add(dorsal);
+  for(const side of [-1,1]){
+    const fin=new THREE.Mesh(new THREE.ConeGeometry(.42*s,.86*s,3),finMat);
+    fin.position.set(.12*s,-.05*s,side*.58*s);fin.rotation.z=Math.PI/2;fin.rotation.x=side*.42;fin.scale.z=.22;fin.castShadow=true;g.add(fin);
+  }
+  const tail=new THREE.Group();
+  const tailShape=new THREE.Mesh(new THREE.ConeGeometry(.55*s,1.15*s,3),finMat);
+  tailShape.rotation.z=Math.PI/2;tailShape.position.x=-1.15*s;tailShape.scale.z=.18;tailShape.castShadow=true;tail.add(tailShape);
+  g.add(tail);g.userData.tail=tail;
+
+  // Armas láser visibles a los costados, apuntando hacia delante.
+  const gunMat=new THREE.MeshStandardMaterial({color:0x354a5c,roughness:.28,metalness:.75});
+  const glowMat=new THREE.MeshStandardMaterial({color:0x8ef7ff,emissive:0x35ddff,emissiveIntensity:2,roughness:.2});
+  g.userData.laserMounts=[];
+  for(const side of [-1,1]){
+    const mount=new THREE.Group();
+    mount.position.set(.38*s,-.02*s,side*.58*s);
+    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.09*s,.13*s,.72*s,10),gunMat);
+    barrel.rotation.z=Math.PI/2;barrel.position.x=.38*s;barrel.castShadow=true;mount.add(barrel);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.112*s,.018*s,6,16),glowMat);
+    ring.rotation.y=Math.PI/2;ring.position.x=.76*s;mount.add(ring);
+    const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.07*s,.12*s,10),glowMat);
+    nozzle.rotation.z=Math.PI/2;nozzle.position.x=.82*s;mount.add(nozzle);
+    g.add(mount);g.userData.laserMounts.push(mount);
+  }
+
+  g.userData.baseY=boss?.55:.35;
+  g.position.y=g.userData.baseY;
+  return g;
+}
 let player, enemies=[],projectiles=[],particles=[],wave=1,lives=3,kills=0,playing=false,lastShot=0,boss=null,aimAngle=0;
 const abilityLevels={power:0,rapid:0,swift:0,guard:0};let guardCharges=0,abilityPending=false;
 const GAME_PREFS_KEY='fishblast-game-v1';let autoAttack=true;try{autoAttack=JSON.parse(localStorage.getItem(GAME_PREFS_KEY)||'{}').autoAttack!==false}catch{}
@@ -413,7 +478,49 @@ function spawnWave(){enemies.forEach(e=>scene.remove(e.group));enemies=[];boss=n
 function spawnEnemy(isBoss){const angle=Math.random()*Math.PI*2,r=12+Math.random()*5,tier=Math.floor(wave/5);const scale=isBoss?1.55+Math.min(tier*.035,.35):1+Math.min(wave/100,.7);const g=fishMesh(isBoss?0x9e5a9e:(wave>50?0x63c9a5:0xff6a6e),isBoss);g.scale.setScalar(scale);g.position.set(Math.cos(angle)*r,.35,Math.sin(angle)*r);scene.add(g);const hp=isBoss?(70+wave*8+tier*tier*8):(4+Math.floor(wave*.32));const telegraphRing=isBoss?(()=>{const ring=new THREE.Mesh(new THREE.RingGeometry(1.55,1.82,32),new THREE.MeshBasicMaterial({color:0xff1f32,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(0,-.28,0);ring.visible=false;g.add(ring);return ring})():null;const e={group:g,hp,maxHp:hp,speed:(isBoss?.95+tier*.045:1.15+wave*.018)*(1+Math.random()*0.25),boss:isBoss,shot:Math.random()*2,specialTimer:isBoss?2.5:0,specialState:'approach',chargeDir:new THREE.Vector3(),chargeTime:0,telegraphRing,telegraphLine:null};enemies.push(e);if(isBoss){boss=e;document.getElementById('bossbar').style.display='block';document.getElementById('bossName').textContent=tier>1?`TIBURÓN BRUTO · NIVEL ${tier}`:'TIBURÓN BRUTO';GameAudio.sfx('boss');GameAudio.setIntensity(2)}}
 function updateLabels(){document.getElementById('enemyLabel').textContent=`${enemies.length} enemigos`}
 function updateLives(){for(let i=1;i<=3;i++)document.getElementById('l'+i).classList.toggle('off',i>lives)}
-function shoot(){if(!playing)return;const now=performance.now();if(now-lastShot<220*Math.pow(.88,abilityLevels.rapid))return;lastShot=now;GameAudio.sfx('shoot');let dir;if(enemies.length){const target=enemies.reduce((a,b)=>a.group.position.distanceToSquared(player.position)<b.group.position.distanceToSquared(player.position)?a:b);dir=target.group.position.clone().sub(player.position);dir.y=0}else{dir=new THREE.Vector3(Math.sin(aimAngle),0,Math.cos(aimAngle))}dir.normalize();const p=new THREE.Mesh(new THREE.SphereGeometry(.16,6,4),new THREE.MeshStandardMaterial({color:0xffeb46,emissive:0xff8a00,emissiveIntensity:.5}));p.position.copy(player.position);p.position.y=.5;scene.add(p);projectiles.push({mesh:p,vel:dir.multiplyScalar(.42),life:80,damage:2+abilityLevels.power})}
+let lastLaserSide=-1;
+function shoot(){
+  if(!playing)return;
+  const now=performance.now();
+  if(now-lastShot<220*Math.pow(.88,abilityLevels.rapid))return;
+  lastShot=now;
+  GameAudio.sfx('shoot');
+
+  let dir;
+  if(enemies.length){
+    const target=enemies.reduce((a,b)=>a.group.position.distanceToSquared(player.position)<b.group.position.distanceToSquared(player.position)?a:b);
+    dir=target.group.position.clone().sub(player.position);dir.y=0;
+  }else{
+    dir=new THREE.Vector3(Math.sin(aimAngle),0,Math.cos(aimAngle));
+  }
+  dir.normalize();
+
+  // Alterna los cañones visibles y usa su posición mundial real.
+  player.updateMatrixWorld(true);
+  lastLaserSide*=-1;
+  const mountIndex=lastLaserSide===1?0:1;
+  const mount=player.userData.laserMounts[mountIndex];
+  mount.updateMatrixWorld(true);
+  const origin=new THREE.Vector3();
+  mount.localToWorld(origin.set(.82,0,0));
+
+  const p=new THREE.Mesh(
+    new THREE.SphereGeometry(.16,8,6),
+    new THREE.MeshBasicMaterial({color:0xfff27a})
+  );
+  p.position.copy(origin);
+  scene.add(p);
+
+  // Destello breve en la boca del cañón.
+  const flash=new THREE.Mesh(
+    new THREE.SphereGeometry(.21,8,6),
+    new THREE.MeshBasicMaterial({color:0x6fffff,transparent:true,opacity:.9,depthWrite:false})
+  );
+  flash.position.copy(origin);scene.add(flash);
+  particles.push({mesh:flash,vel:new THREE.Vector3(),life:6});
+
+  projectiles.push({mesh:p,vel:dir.multiplyScalar(.42),life:80,damage:2+abilityLevels.power});
+}
 addEventListener('pointerdown',e=>{if(e.target.closest('#attack'))shoot()});
 const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null,joyRect;
 joystick.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyRect=joystick.getBoundingClientRect();joystick.setPointerCapture(e.pointerId)});joystick.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;const cx=joyRect.left+joyRect.width/2,cy=joyRect.top+joyRect.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),m=38;if(l>m){dx*=m/l;dy*=m/l}stick.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/m;move.y=dy/m});
