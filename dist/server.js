@@ -7,6 +7,7 @@ const host = process.env.HOST || '0.0.0.0';
 const port = Number(process.env.PORT || 3000);
 const root = __dirname;
 const rooms = new Map();
+const ROOM_MAX_PLAYERS = 4;
 
 const mime = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
@@ -126,7 +127,7 @@ server.on('upgrade', (req, socket) => {
         const code = String(msg.code || '').trim().toUpperCase();
         const room = rooms.get(code);
         if (!room) { send(socket, { type:'error', message:'La sala no existe.' }); continue; }
-        if (room.players.size >= 4) { send(socket, { type:'error', message:'La sala está llena. Máximo 4 jugadores.' }); continue; }
+        if (room.players.size >= ROOM_MAX_PLAYERS) { send(socket, { type:'error', message:`La sala está llena. Máximo ${ROOM_MAX_PLAYERS} jugadores.` }); continue; }
         if (socket.room) closePeer(socket);
         const id = crypto.randomBytes(6).toString('hex');
         const player = { id, name:String(msg.name || 'Jugador').slice(0,16), ws:socket, x:0,z:3,ry:0 };

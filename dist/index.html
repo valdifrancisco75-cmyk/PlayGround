@@ -236,6 +236,7 @@
       <button id="joinRoom" type="button">UNIRSE</button>
     </div>
     <div class="room-status" id="roomStatus" role="status" aria-live="polite">Modo local disponible</div>
+    <div class="room-slots" id="roomSlots" aria-label="Jugadores en la sala"></div>
   </section>
   <button class="leave-room" id="leaveRoom" type="button">SALIR DE SALA</button>
   <button id="play">▶ INICIAR</button><div class="menu-toast" id="menuToast" role="status"></div>
@@ -411,8 +412,11 @@ function updateRoomDisplay(){
   roomShare.classList.toggle('show',inRoom);
   activeRoomCode.textContent=roomCode||'------';
   copyRoomCodeButton.textContent='COPIAR';
-  if(roomSlots)roomSlots.classList.toggle('show',false);
-  if(roomMeta)roomMeta.classList.toggle('show',false);
+  if(roomSlots){
+    roomSlots.classList.toggle('show',inRoom);
+    roomSlots.innerHTML=Array.from({length:4},(_,index)=>`<span class="room-slot ${index<roomPlayerCount?'occupied':''}">${index<roomPlayerCount?`JUGADOR ${index+1}`:'VACÍO'}</span>`).join('');
+  }
+  if(roomMeta)roomMeta.classList.toggle('show',inRoom);
   const connecting=roomSocket?.readyState===WebSocket.CONNECTING;
   createRoomButton.disabled=inRoom||roomRequestPending||connecting;
   joinRoomButton.disabled=inRoom||roomRequestPending||connecting;
@@ -445,8 +449,9 @@ function sendRoomAction(action){
       if(msg.type==='room-created'||msg.type==='room-joined'){
         roomRequestPending=false;roomAction=null;
         roomCode=msg.code;roomPlayerId=msg.id;roomIsHost=msg.hostId?msg.hostId===roomPlayerId:msg.type==='room-created';
-        roomPlayerCount=msg.type==='room-created'?(msg.players||[]).length:(msg.players||[]).length+1;
-        clearRemotePlayers();(msg.players||[]).forEach(upsertRemotePlayer);leaveRoomButton.style.display='block';
+        clearRemotePlayers();(msg.players||[]).forEach(upsertRemotePlayer);
+        roomPlayerCount=Math.min(4,remotePlayers.size+(msg.type==='room-created'||msg.type==='room-joined'?1:0));
+        leaveRoomButton.style.display='block';
         document.getElementById('roomCodeInput').value=roomCode;updateRoomDisplay();
         setRoomStatus(msg.type==='room-created'?'Sala privada creada. Comparte el código para invitar.':'Te uniste a la sala cooperativa.');
       }else if(msg.type==='player-joined'){
