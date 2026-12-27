@@ -8,7 +8,7 @@
   const persist=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
   const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const round=(x,y,w,h,r=14)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r)};
-  function fit(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
+  function fit(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setTransform(1,0,0,1,0,0);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
   addEventListener('resize',fit);fit();
   function text(s,x,y,size=16,color='#f7f8fc',weight=600,align='left'){ctx.fillStyle=color;ctx.font=`${weight} ${size}px "DM Sans", sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
   function box(x,y,w,h,color,r=14,stroke=null){round(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
@@ -299,7 +299,7 @@
   let loading=false,loadingStart=0,loadingDuration=2200;
   let cameraShake=0,cameraShakeTime=0;
   const keys={};
-  function freshGame(isRoom=false){roomGame=isRoom;matchMode='survival';abandoned=false;elapsed=0;phase='playing';wave=1;waveState='active';waveDelay=0;bossWave=false;bossName='';baseHealth=baseMaxHealth=500;bots=[];crates=[];loot=[];foods=[];shots=[];particles=[];walls=[];bushes=[];loading=true;loadingStart=performance.now();loadingDuration=2200;
+  function freshGame(isRoom=false){roomGame=isRoom;matchMode='survival';abandoned=false;elapsed=0;phase='playing';wave=1;waveState='active';waveDelay=0;bossWave=false;bossName='';cameraShake=0;cameraShakeTime=0;fireHeld=false;dashQueued=false;dashLatched=false;joy=null;Object.keys(keys).forEach(k=>keys[k]=false);baseHealth=baseMaxHealth=500;bots=[];crates=[];loot=[];foods=[];shots=[];particles=[];walls=[];bushes=[];loading=true;loadingStart=performance.now();loadingDuration=2200;
     player={x:arena.w/2,y:arena.h/2,vx:0,vy:0,r:22,hp:100,maxHp:100,lives:3,maxLives:3,cores:0,ammo:40,maxAmmo:40,angle:0,dash:0,dashCD:0,fireCD:0,invuln:0,growth:0,growthLevel:0};
     // Open sand arena: keep the world unobstructed for smooth enemy waves.
     walls=[];bushes=[];crates=[];
