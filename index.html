@@ -327,12 +327,12 @@ const missingIds=requiredIds.filter(id=>!document.getElementById(id));
 if(missingIds.length)throw new Error(`Elementos DOM ausentes: ${missingIds.join(', ')}`);
 const host=document.getElementById('game');
 startupStage='la creación de WebGL';
-const seaColor=0xf5fbff;const scene=new THREE.Scene(); scene.background=new THREE.Color(seaColor); scene.fog=new THREE.Fog(seaColor,46,96);
-const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,220); camera.position.set(0,31,38); camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; host.appendChild(renderer.domElement);
+const seaColor=0xf5fbff;const scene=new THREE.Scene(); scene.background=new THREE.Color(seaColor); scene.fog=null;
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,220); camera.position.set(0,24,42); camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilToneMapping; renderer.toneMappingExposure=1.12; host.appendChild(renderer.domElement);
 startupStage='la inicialización del juego';
-scene.add(new THREE.HemisphereLight(0xcceeff,0x39709a,2.2)); const sun=new THREE.DirectionalLight(0xffffff,2.8); sun.position.set(-18,28,16); scene.add(sun);
-const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.75,metalness:.02})); ground.rotation.x=-Math.PI/2; scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xffffff,0x78bad5,3.1)); const sun=new THREE.DirectionalLight(0xffffff,3.2); sun.position.set(-18,30,18); scene.add(sun);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0xeaf9ff,roughness:.85,metalness:.01})); ground.rotation.x=-Math.PI/2; scene.add(ground);
 const rim=new THREE.Mesh(new THREE.TorusGeometry(34,1.35,10,96),new THREE.MeshStandardMaterial({color:0xe3dfbd,roughness:.7})); rim.rotation.x=Math.PI/2; rim.position.y=.15; scene.add(rim);
 for(let i=0;i<55;i++){let r=34+Math.random()*26,a=Math.random()*Math.PI*2;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*0.45,0),new THREE.MeshStandardMaterial({color:0x8dd7cf}));m.position.set(Math.cos(a)*r,.1,Math.sin(a)*r);scene.add(m)}
 const keys={},move={x:0,y:0};
@@ -340,7 +340,7 @@ addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('
 function fishMesh(color=0xffaa36,boss=false){
   const g=new THREE.Group();
   const s=boss?1.55:1;
-  const mat=new THREE.MeshStandardMaterial({color,roughness:.32,metalness:.16,emissive:boss?0x23051f:0x102030,emissiveIntensity:boss?.75:.24});
+  const mat=new THREE.MeshStandardMaterial({color,roughness:.38,metalness:.06,emissive:boss?0x23051f:color,emissiveIntensity:boss?.55:.08});
 
   // Cuerpo ovalado y aplanado, con contorno natural en lugar de formas cúbicas.
   const body=new THREE.Mesh(new THREE.SphereGeometry(.78*s,20,14),mat);
@@ -351,7 +351,7 @@ function fishMesh(color=0xffaa36,boss=false){
   const bellyMat=new THREE.MeshStandardMaterial({color:0xffefbe,roughness:.6});
   const belly=new THREE.Mesh(new THREE.SphereGeometry(.76*s,18,10),bellyMat);
   belly.scale.set(1.25,0.34,0.5);belly.position.y=-.38*s;g.add(belly);
-  const stripeMat=new THREE.MeshStandardMaterial({color:boss?0x6a1f53:new THREE.Color(color).offsetHSL(.13,.18,.12).getHex(),roughness:.5,emissive:boss?0x3a0e2a:0x17243a,emissiveIntensity:.28});
+  const stripeMat=new THREE.MeshStandardMaterial({color:boss?0x6a1f53:new THREE.Color(color).offsetHSL(.13,.24,.08).getHex(),roughness:.5,emissive:boss?0x3a0e2a:0x17243a,emissiveIntensity:.18,side:THREE.DoubleSide});
   for(const z of [-.39,.39]){
     const stripe=new THREE.Mesh(new THREE.TorusGeometry(.48*s,.025*s,5,28),stripeMat);
     stripe.scale.set(1.25,1,.1);stripe.position.set(-.08*s,0,z*s);g.add(stripe);
@@ -370,7 +370,7 @@ function fishMesh(color=0xffaa36,boss=false){
   }
 
   // Aletas dorsal, pectorales y caudal suaves.
-  const finMat=new THREE.MeshStandardMaterial({color:boss?0xff6688:new THREE.Color(color).offsetHSL(-.08,.3,.16).getHex(),roughness:.45,emissive:boss?0x55152f:0x283f55,emissiveIntensity:boss?.75:.38,side:THREE.DoubleSide});
+  const finMat=new THREE.MeshStandardMaterial({color:boss?0xff6688:new THREE.Color(color).offsetHSL(-.08,.28,.12).getHex(),roughness:.45,emissive:boss?0x55152f:0x283f55,emissiveIntensity:boss?.55:.18,side:THREE.DoubleSide});
   const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.48*s,.78*s,3),finMat);
   dorsal.position.set(-.12*s,.66*s,0);dorsal.rotation.z=.08;dorsal.scale.z=.18;g.add(dorsal);
   for(const side of [-1,1]){
@@ -740,21 +740,28 @@ function shoot(){
   const projectileGroup=new THREE.Group();
 
   const core=new THREE.Mesh(
-    new THREE.SphereGeometry(.18,12,8),
-    new THREE.MeshBasicMaterial({color:0xfff36a})
+    new THREE.SphereGeometry(.24,12,8),
+    new THREE.MeshBasicMaterial({color:0xffffa8,depthTest:true})
   );
   projectileGroup.add(core);
 
   const halo=new THREE.Mesh(
-    new THREE.SphereGeometry(.25,12,8),
-    new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.18,depthWrite:false,blending:THREE.AdditiveBlending})
+    new THREE.SphereGeometry(.34,12,8),
+    new THREE.MeshBasicMaterial({color:0xff8b27,transparent:true,opacity:.52,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   projectileGroup.add(halo);
 
-  // Cola corta: una cápsula alineada al eje de avance hace el disparo mucho más visible.
+  // Collar luminoso y cola más gruesa: se distinguen sobre el agua clara.
+  const ring=new THREE.Mesh(
+    new THREE.TorusGeometry(.31,.055,8,18),
+    new THREE.MeshBasicMaterial({color:0xffec45,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})
+  );
+  ring.rotation.y=Math.PI/2;
+  projectileGroup.add(ring);
+
   const trail=new THREE.Mesh(
-    new THREE.CapsuleGeometry(.065,.65,4,8),
-    new THREE.MeshBasicMaterial({color:0x72efff,transparent:true,opacity:.38,depthWrite:false,blending:THREE.AdditiveBlending})
+    new THREE.CapsuleGeometry(.095,.78,4,8),
+    new THREE.MeshBasicMaterial({color:0x42eaff,transparent:true,opacity:.72,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   trail.rotation.z=Math.PI/2;
   trail.position.x=-.62;
