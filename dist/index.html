@@ -7,15 +7,15 @@
   <style>
     :html, body { height:100%; }
     * { box-sizing:border-box; }
-    body { margin:0; overflow:hidden; background:#090b16; color:#f7f4e8; font-family:Arial,Helvetica,sans-serif; image-rendering:pixelated; }
-    canvas { position:fixed; inset:0; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; }
+    body { margin:0; overflow:hidden; background:#090b16; color:#f7f4e8; font-family:Arial,Helvetica,sans-serif; }
+    canvas { position:fixed; inset:0; width:100%; height:100%; image-rendering:auto; }
     #ui { position:fixed; inset:0; pointer-events:none; z-index:5; }
     .hud { position:absolute; top:18px; width:min(390px,38vw); }
     #hud1 { left:24px; } #hud2 { right:24px; }
     .top { display:flex; align-items:center; gap:10px; }
     #hud2 .top { flex-direction:row-reverse; }
     .name { font-weight:900; letter-spacing:2px; font-size:14px; }
-    .portrait { width:44px; height:44px; border:4px solid #f7f4e8; background:#ef4c55; box-shadow:4px 4px 0 #10101c; image-rendering:pixelated; }
+    .portrait { width:44px; height:44px; border:4px solid #f7f4e8; background:#ef4c55; box-shadow:4px 4px 0 #10101c; }
     #hud2 .portrait { background:#39b9ca; }
     .health { height:16px; flex:1; border:3px solid #f7f4e8; background:#20233a; box-shadow:4px 4px 0 #10101c; }
     .fill { height:100%; width:100%; background:#ef4c55; transform-origin:left; transition:width 100ms linear; }
@@ -61,7 +61,7 @@ function resize(){
   scale=Math.max(1,Math.floor(Math.min(vw/960,vh/540)));
   W=960; H=540;
   canvas.width=vw*DPR; canvas.height=vh*DPR;
-  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.imageSmoothingEnabled=false;
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
 }
 addEventListener('resize',resize); resize();
 const COLORS={sky:'#191b35',sun:'#ffd166',hill:'#252948',hill2:'#303658',ground:'#3a2d55',groundTop:'#6d4b78',ink:'#10101c',red:'#ef4c55',blue:'#39b9ca'};
@@ -120,8 +120,8 @@ function drawCharacter(p,i){
 }
 function draw(){
  const vw=innerWidth,vh=innerHeight;const viewW=vw/scale,viewH=vh/scale;const ox=Math.floor((vw-viewW*scale)/2/DPR),oy=Math.floor((vh-viewH*scale)/2/DPR);
- ctx.setTransform(DPR*scale,0,0,DPR*scale,ox*DPR,oy*DPR);ctx.imageSmoothingEnabled=false;
- ctx.fillStyle=COLORS.sky;ctx.fillRect(0,0,960,540);ctx.fillStyle='rgba(255,255,255,.035)';for(let y=0;y<540;y+=18){ctx.fillRect(0,y,960,1)}
+ ctx.setTransform(DPR*scale,0,0,DPR*scale,ox*DPR,oy*DPR);ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
+ let sky=ctx.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#26365a');sky.addColorStop(.55,'#445a78');sky.addColorStop(1,'#7d7890');ctx.fillStyle=sky;ctx.fillRect(0,0,960,540);ctx.fillStyle='rgba(255,255,255,.035)';for(let y=0;y<540;y+=18){ctx.fillRect(0,y,960,1)}
  ctx.fillStyle='#ffd166';ctx.fillRect(96,82,72,72);ctx.fillStyle='#ffe39a';ctx.fillRect(112,98,40,40);ctx.fillStyle='#fff7bd';ctx.fillRect(112,98,18,18);
  ctx.fillStyle=COLORS.hill;ctx.beginPath();ctx.moveTo(0,424);ctx.lineTo(0,338);ctx.lineTo(86,268);ctx.lineTo(174,350);ctx.lineTo(258,288);ctx.lineTo(350,424);ctx.fill();
  ctx.fillStyle=COLORS.hill2;ctx.beginPath();ctx.moveTo(960,424);ctx.lineTo(960,326);ctx.lineTo(860,252);ctx.lineTo(770,338);ctx.lineTo(680,286);ctx.lineTo(610,424);ctx.fill();
