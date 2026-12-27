@@ -738,22 +738,23 @@ function shoot(){
   }
 
   const projectileGroup=new THREE.Group();
+  projectileGroup.renderOrder=999;
 
   const core=new THREE.Mesh(
-    new THREE.SphereGeometry(.24,12,8),
-    new THREE.MeshBasicMaterial({color:0xffffa8,depthTest:true})
+    new THREE.SphereGeometry(.28,16,10),
+    new THREE.MeshBasicMaterial({color:0xffffa8,depthTest:true,depthWrite:false})
   );
   projectileGroup.add(core);
 
   const halo=new THREE.Mesh(
-    new THREE.SphereGeometry(.34,12,8),
+    new THREE.SphereGeometry(.46,16,10),
     new THREE.MeshBasicMaterial({color:0xff8b27,transparent:true,opacity:.52,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   projectileGroup.add(halo);
 
   // Collar luminoso y cola más gruesa: se distinguen sobre el agua clara.
   const ring=new THREE.Mesh(
-    new THREE.TorusGeometry(.31,.055,8,18),
+    new THREE.TorusGeometry(.38,.075,8,20),
     new THREE.MeshBasicMaterial({color:0xffec45,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   ring.rotation.y=Math.PI/2;
@@ -767,7 +768,8 @@ function shoot(){
   trail.position.x=-.62;
   projectileGroup.add(trail);
 
-  projectileGroup.position.copy(origin);
+  // Salir ligeramente delante del cañón evita que el cuerpo/agua tape el núcleo.
+  projectileGroup.position.copy(origin).addScaledVector(dir,.55);
   projectileGroup.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),dir);
   scene.add(projectileGroup);
 
@@ -779,7 +781,7 @@ function shoot(){
   flash.position.copy(origin);scene.add(flash);
   particles.push({mesh:flash,vel:new THREE.Vector3(),life:8});
 
-  projectiles.push({mesh:projectileGroup,vel:dir.multiplyScalar(37),life:2.4,damage:2+abilityLevels.power});
+  projectiles.push({mesh:projectileGroup,vel:dir.multiplyScalar(48),life:2.8,damage:2+abilityLevels.power});
 }
 addEventListener('pointerdown',e=>{if(e.target.closest('#attack'))shoot()});
 const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null,joyRect;
@@ -1163,13 +1165,14 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
       const enemyCenter=e.group.position.clone();
       enemyCenter.y+=.15*enemyScale;
       let hits=false;
+      const maxRadius=radius+.38;
       if(segmentLengthSq>0){
         const toEnemy=enemyCenter.clone().sub(previous);
         const t=THREE.MathUtils.clamp(toEnemy.dot(segment)/segmentLengthSq,0,1);
         const closest=previous.clone().add(segment.clone().multiplyScalar(t));
-        hits=closest.distanceToSquared(enemyCenter)<radius*radius;
+        hits=closest.distanceToSquared(enemyCenter)<maxRadius*maxRadius;
       }else{
-        hits=p.mesh.position.distanceToSquared(enemyCenter)<radius*radius;
+        hits=p.mesh.position.distanceToSquared(enemyCenter)<maxRadius*maxRadius;
       }
       if(hits){
         e.hp-=p.damage;
