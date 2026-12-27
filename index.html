@@ -13,6 +13,15 @@
 <body>
   <main id="app">
     <canvas id="game" aria-label="Juego Chibi Raid. Usa WASD o joystick para moverte, dispara con espacio y usa Mordisco Turbo con E."></canvas>
+    <button id="fullscreen-toggle" type="button" aria-label="Entrar en pantalla completa" title="Pantalla completa">⛶</button>
+    <div id="orientation-prompt" role="dialog" aria-modal="true" aria-labelledby="orientation-title">
+      <div class="orientation-card">
+        <div class="orientation-mark" aria-hidden="true">↻</div>
+        <h1 id="orientation-title">Gira tu dispositivo</h1>
+        <p>Chibi Raid se juega mejor en horizontal.</p>
+        <button id="orientation-fullscreen" type="button">Pantalla completa</button>
+      </div>
+    </div>
     <div id="toast" aria-live="polite"></div>
   </main>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
