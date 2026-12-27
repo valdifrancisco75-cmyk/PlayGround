@@ -46,9 +46,15 @@ function broadcast(room, message, except) {
 function closePeer(ws) {
   const room = ws.room;
   if (!room) return;
+  const leavingId = ws.player?.id;
   room.players.delete(ws.player);
   ws.room = null;
-  broadcast(room, { type:'player-left', id:ws.player.id, players:room.players.size });
+  ws.player = null;
+  if (room.host?.id === leavingId) {
+    room.host = room.players.values().next().value || null;
+  }
+  const hostId = room.host?.id || null;
+  broadcast(room, { type:'player-left', id:leavingId, players:room.players.size, hostId });
   if (!room.players.size) rooms.delete(room.code);
 }
 
@@ -108,7 +114,7 @@ server.on('upgrade', (req, socket) => {
         const player = { id, name:String(msg.name || 'Jugador').slice(0,16), ws:socket, x:0,z:3,ry:0 };
         player.ws = socket;
         room.players.set(id, player); room.host = player; socket.player = player; socket.room = room; rooms.set(code, room);
-        send(socket, { type:'room-created', code, id, players:[{id,name:player.name,x:0,z:3,ry:0}] });
+        send(socket, { type:'room-created', code, id, hostId:id, players:[{id,name:player.name,x:0,z:3,ry:0}] });
       } else if (msg.type === 'join') {
         const code = String(msg.code || '').trim().toUpperCase();
         const room = rooms.get(code);
@@ -119,8 +125,8 @@ server.on('upgrade', (req, socket) => {
         const player = { id, name:String(msg.name || 'Jugador').slice(0,16), ws:socket, x:0,z:3,ry:0 };
         room.players.set(id, player); socket.player = player; socket.room = room;
         const existing = [...room.players.values()].filter(p => p.id !== id).map(p => ({id:p.id,name:p.name,x:p.x,z:p.z,ry:p.ry}));
-        send(socket, { type:'room-joined', code, id, players:existing });
-        broadcast(room, { type:'player-joined', player:{id,name:player.name,x:0,z:3,ry:0}, players:room.players.size }, socket);
+        send(socket, { type:'room-joined', code, id, hostId:room.host?.id || null, players:existing });
+        broadcast(room, { type:'player-joined', player:{id,name:player.name,x:0,z:3,ry:0}, players:room.players.size, hostId:room.host?.id || null }, socket);
       } else if (msg.type === 'state' && socket.room && socket.player) {
         const p = socket.player;
         if (typeof msg.x === 'number') p.x = Math.max(-17, Math.min(17, msg.x));
