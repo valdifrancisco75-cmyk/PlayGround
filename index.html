@@ -539,6 +539,17 @@ function shoot(){
   const origin=new THREE.Vector3();
   mount.localToWorld(origin.set(.82,0,0));
 
+  // El eje real del cañón coincide con el eje +X del modelo.
+  // Usarlo evita que el disparo nazca/avance con una orientación distinta
+  // después de girar el pez con el joystick o al apuntar automáticamente.
+  const barrelForward=new THREE.Vector3(1,0,0).applyQuaternion(player.quaternion).normalize();
+  if(enemies.length){
+    const muzzleToTarget=dir.clone();
+    if(muzzleToTarget.lengthSq()>0.0001)dir=muzzleToTarget.normalize();
+  }else{
+    dir=barrelForward;
+  }
+
   const p=new THREE.Mesh(
     new THREE.SphereGeometry(.16,8,6),
     new THREE.MeshBasicMaterial({color:0xfff27a})
@@ -927,15 +938,18 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
       const e=enemies[j];
       const segment=p.mesh.position.clone().sub(previous);
       const segmentLengthSq=segment.lengthSq();
-      const radius=e.boss?1.8:.95;
+      const enemyScale=e.group.scale.x;
+      const radius=(e.boss?1.75:.95)*enemyScale+.16;
+      const enemyCenter=e.group.position.clone();
+      enemyCenter.y+=.15*enemyScale;
       let hits=false;
       if(segmentLengthSq>0){
-        const toEnemy=e.group.position.clone().sub(previous);
+        const toEnemy=enemyCenter.clone().sub(previous);
         const t=THREE.MathUtils.clamp(toEnemy.dot(segment)/segmentLengthSq,0,1);
         const closest=previous.clone().add(segment.clone().multiplyScalar(t));
-        hits=closest.distanceToSquared(e.group.position)<radius*radius;
+        hits=closest.distanceToSquared(enemyCenter)<radius*radius;
       }else{
-        hits=p.mesh.position.distanceToSquared(e.group.position)<radius*radius;
+        hits=p.mesh.position.distanceToSquared(enemyCenter)<radius*radius;
       }
       if(hits){
         e.hp-=p.damage;
