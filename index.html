@@ -748,27 +748,27 @@ function shoot(){
 
   const core=new THREE.Mesh(
     new THREE.SphereGeometry(.28,16,10),
-    new THREE.MeshBasicMaterial({color:0xffffa8,depthTest:true,depthWrite:false})
+    new THREE.MeshBasicMaterial({color:0xff2020,depthTest:true,depthWrite:false})
   );
   projectileGroup.add(core);
 
   const halo=new THREE.Mesh(
     new THREE.SphereGeometry(.46,16,10),
-    new THREE.MeshBasicMaterial({color:0xff8b27,transparent:true,opacity:.52,depthWrite:false,blending:THREE.AdditiveBlending})
+    new THREE.MeshBasicMaterial({color:0xff0000,transparent:true,opacity:.62,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   projectileGroup.add(halo);
 
   // Collar luminoso y cola más gruesa: se distinguen sobre el agua clara.
   const ring=new THREE.Mesh(
     new THREE.TorusGeometry(.38,.075,8,20),
-    new THREE.MeshBasicMaterial({color:0xffec45,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})
+    new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   ring.rotation.y=Math.PI/2;
   projectileGroup.add(ring);
 
   const trail=new THREE.Mesh(
     new THREE.CapsuleGeometry(.095,.78,4,8),
-    new THREE.MeshBasicMaterial({color:0x42eaff,transparent:true,opacity:.72,depthWrite:false,blending:THREE.AdditiveBlending})
+    new THREE.MeshBasicMaterial({color:0xb90000,transparent:true,opacity:.72,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   trail.rotation.z=Math.PI/2;
   trail.position.x=-.62;
@@ -782,7 +782,7 @@ function shoot(){
   // Destello breve en la boca del cañón.
   const flash=new THREE.Mesh(
     new THREE.SphereGeometry(.22,10,8),
-    new THREE.MeshBasicMaterial({color:0x91ffff,transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending})
+    new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending})
   );
   flash.position.copy(origin);scene.add(flash);
   particles.push({mesh:flash,vel:new THREE.Vector3(),life:8});
