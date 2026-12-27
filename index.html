@@ -24,6 +24,9 @@
 .enemy-health-number{position:absolute;left:0;right:0;top:-2px;text-align:center;color:#fff;font-size:10px;font-weight:900;text-shadow:0 1px 2px #000,1px 0 1px #000,-1px 0 1px #000}
     .boss-move{min-height:15px;margin-top:3px;font-size:10px;font-weight:900;letter-spacing:.5px;color:#ffe45c;text-shadow:0 2px 0 #08111f,0 0 8px rgba(255,196,49,.6);opacity:0;transition:opacity .15s;white-space:nowrap}
     .boss-move.show{opacity:1}
+    .combo-hud{position:absolute;left:max(12px,env(safe-area-inset-left));top:64px;min-width:150px;padding:6px 9px;border:3px solid #0a1628;border-radius:13px;background:rgba(10,26,45,.88);box-shadow:0 4px 0 #07111f;opacity:0;transform:translateY(-5px);transition:opacity .12s,transform .12s}
+    .combo-hud.show{opacity:1;transform:none}.combo-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.combo-row b{color:#ffe45c;font-size:13px}.combo-row span{font-size:11px;font-weight:900;color:#d4efff}.combo-track{height:5px;margin-top:5px;border-radius:99px;background:#263c58;overflow:hidden}.combo-track i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#46dfff,#ffe45c,#ff7a58);transition:width .08s linear}.combo-hud.hot{border-color:#ffe45c;box-shadow:0 4px 0 #07111f,0 0 16px rgba(255,228,92,.5)}
+    .combo-toast{position:absolute;left:50%;top:62px;transform:translate(-50%,-8px) scale(.92);padding:7px 12px;border:3px solid #0a1628;border-radius:12px;background:linear-gradient(#fff06b,#ffc32b);box-shadow:0 4px 0 #07111f;color:#55340a;font-size:12px;font-weight:1000;opacity:0;transition:opacity .16s,transform .16s;text-transform:uppercase;white-space:nowrap}.combo-toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
     .abilities-hud{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;max-width:calc(100vw - 16px);padding:4px 6px;border:3px solid #0a1628;border-radius:14px;background:rgba(10,26,45,.86);box-shadow:0 3px 0 #07111f;white-space:nowrap}
     .abilities-hud.show{display:flex}
     .ability-chip{display:flex;align-items:center;justify-content:center;gap:1px;min-width:29px;height:26px;padding:0 3px;border-radius:9px;background:linear-gradient(#2f6196,#18395e);border:2px solid #0a1628;color:#fff;font-size:12px;font-weight:900;line-height:1;text-shadow:0 1px 0 #061322}
@@ -220,6 +223,8 @@
 <div class="hud">
   <div class="topbar"><div class="wavebox"><b id="waveLabel">OLEADA 1</b><span id="enemyLabel">0 enemigos</span></div><div class="lives"><div class="life" id="l1">♥</div><div class="life" id="l2">♥</div><div class="life" id="l3">♥</div></div></div>
   <div id="bossbar"><label id="bossName">TIBURÓN BRUTO</label><div id="bossfillbg"><div id="bossfill"></div></div><div class="boss-move" id="bossMove" aria-live="polite"></div></div>
+  <div class="combo-hud" id="comboHud" aria-live="polite"><div class="combo-row"><b id="comboCount">COMBO 0</b><span id="comboMultiplier">x1</span></div><div class="combo-track"><i id="comboTrack"></i></div></div>
+  <div class="combo-toast" id="comboToast" role="status"></div>
   <div class="abilities-hud" id="abilitiesHud" aria-label="Habilidades del jugador"></div>
   <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
   <button class="attack" id="attack" type="button" aria-label="Disparar">●</button>
@@ -397,6 +402,13 @@ function fishMesh(color=0xffaa36,boss=false){
   return g;
 }
 let player, enemies=[],projectiles=[],particles=[],wave=1,lives=3,kills=0,playing=false,lastShot=0,boss=null,aimAngle=0;
+let combo=0,comboExpires=0,comboToastTimer=null,comboMilestones=new Set();
+const COMBO_WINDOW=3;
+function comboMultiplier(){return combo>=20?5:combo>=10?4:combo>=5?3:combo>=3?2:1}
+function resetCombo(){combo=0;comboExpires=0;comboMilestones.clear();updateComboHud()}
+function showComboToast(text){const el=document.getElementById('comboToast');el.textContent=text;el.classList.add('show');clearTimeout(comboToastTimer);comboToastTimer=setTimeout(()=>el.classList.remove('show'),1100)}
+function updateComboHud(){const hud=document.getElementById('comboHud');if(!hud)return;const active=combo>0&&performance.now()<comboExpires;hud.classList.toggle('show',active);hud.classList.toggle('hot',combo>=10);document.getElementById('comboCount').textContent=`COMBO ${combo}`;document.getElementById('comboMultiplier').textContent=`x${comboMultiplier()}`;const remaining=active?Math.max(0,(comboExpires-performance.now())/(COMBO_WINDOW*1000)*100):0;document.getElementById('comboTrack').style.width=remaining+'%'}
+function registerComboKill(e){const now=performance.now(),continuing=now<comboExpires;combo=continuing?combo+1:1;if(!continuing)comboMilestones.clear();comboExpires=now+COMBO_WINDOW*1000;const mult=comboMultiplier();const reward=(e.boss?25:5)*mult;progress.coins+=reward;updateComboHud();if(combo===3||combo===5||combo===10||combo===20||combo===25||combo===50){showComboToast(combo>=10?`¡COMBO ${combo}! +${reward} monedas`:`x${mult} MONEDAS · +${reward}`);GameAudio.sfx(combo>=10?'victory':'hit')}[10,25,50].forEach(milestone=>{if(combo===milestone&&!comboMilestones.has(milestone)){comboMilestones.add(milestone);const bonus=milestone*10;progress.coins+=bonus;showComboToast(`HITO ${milestone}: ¡+${bonus} monedas!`);GameAudio.sfx('victory')}})}
 // Dirección visual persistente del joystick: al soltarlo, el pez conserva la última orientación.
 let joystickDirection={x:0,z:-1};
 const abilityLevels={power:0,rapid:0,swift:0,guard:0};let guardCharges=0,abilityPending=false;
@@ -706,7 +718,7 @@ function damagePlayer(e){if(guardCharges>0){guardCharges--;renderAbilities();Gam
 function endGame(win){playing=false;GameAudio.sfx(win?'victory':'defeat');GameAudio.setMode('menu');document.getElementById('result').style.display='grid';document.getElementById('resultTitle').textContent=win?'¡VICTORIA!':'DERROTADO';document.getElementById('finalWave').textContent=wave;document.getElementById('finalKills').textContent=kills}
 function start(){
   showLoading('PREPARANDO EL OCÉANO','Sincronizando peces, oleadas y sonido…',()=>{
-    document.getElementById('menu').style.display='none';document.getElementById('audioDock').classList.remove('menu-open');document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';
+    document.getElementById('menu').style.display='none';document.getElementById('audioDock').classList.remove('menu-open');document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';document.getElementById('comboToast').classList.remove('show');resetCombo();
     for(const p of projectiles)scene.remove(p.mesh);projectiles=[];for(const p of particles)scene.remove(p.mesh);particles=[];
     wave=1;lives=3;kills=0;updateLives();playing=true;GameAudio.startBattle();GameAudio.sfx('wave');makePlayer();spawnWave();
   });
@@ -1037,7 +1049,7 @@ window.FishBlastAudio=GameAudio;
 document.getElementById('play').onclick=start;document.getElementById('restart').onclick=start;
  const menuToast=document.getElementById('menuToast');let toastTimer;document.querySelectorAll('[data-tip]').forEach(button=>button.addEventListener('click',()=>{menuToast.textContent=button.dataset.tip;menuToast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>menuToast.classList.remove('show'),1800)}));
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.03),t=clock.elapsedTime;if(playing){let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.03),t=clock.elapsedTime;if(playing)updateComboHud();if(playing){let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
 let mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.y;
 const len=Math.hypot(mx,mz);
 if(len>1){mx/=len;mz/=len}
@@ -1095,12 +1107,13 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
         if(e.hp<=0){
           removeEnemyHealth(e);scene.remove(e.group);enemies.splice(j,1);
           kills++;progress.kills++;if(e.boss)progress.bossKills++;
+          registerComboKill(e);
           saveProgress();GameAudio.sfx(e.boss?'bossDown':'kill');
           if(e.boss){boss=null;GameAudio.setIntensity(1);document.getElementById('bossbar').style.display='none'}
           updateLabels();
           if(enemies.length===0){
             GameAudio.sfx('wave');lives=Math.min(3,lives+1);updateLives();
-            progress.waves++;saveProgress();wave++;
+            progress.waves++;const waveBonus=25+Math.floor(wave*2.5);progress.coins+=waveBonus;showComboToast(`OLEADA LIMPIA · +${waveBonus} monedas`);saveProgress();wave++;
             if(wave>100)endGame(true);
             else if(wave%5===1||wave%5===0)offerAbilities();
             else spawnWave();
