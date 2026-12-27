@@ -55,7 +55,7 @@
     .roulette:active,.mission-bar:active,#play:active{transform:translateY(3px)}
     #result{display:none;place-items:center;background:linear-gradient(180deg,rgba(8,34,59,.3),rgba(5,18,33,.82))}
     .room-settings{position:absolute;left:50%;bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);width:min(290px,82vw);display:grid;gap:3px;z-index:3}
-    .room-row{display:flex;gap:4px}.room-panel{padding:4px;border:2px solid #101b32;border-radius:11px;background:rgba(10,38,69,.88);box-shadow:0 3px 0 #101b32}.room-panel input{min-width:0;width:78px;height:28px;border:2px solid #101b32;border-radius:7px;text-align:center;font:900 12px Arial,sans-serif;text-transform:uppercase;color:#17334d;background:#eafaff;touch-action:auto}.room-panel button,.auto-toggle,.leave-room{height:28px;border:2px solid #101b32;border-radius:8px;background:linear-gradient(#62def0,#1b96db);color:white;font:900 8px Arial,sans-serif;box-shadow:0 2px 0 #101b32;cursor:pointer;touch-action:manipulation}.room-panel button{flex:1}.room-code{display:flex;align-items:center;gap:3px}.room-code input{flex:1;width:auto}.auto-toggle{width:100%;margin-top:3px;background:linear-gradient(#ffe96a,#f8a52b);color:#55340a}.auto-toggle.off{background:linear-gradient(#9dafc2,#66798d);color:white}.room-status{display:none;min-height:10px;color:#ffe45c;font-size:8px;text-align:center}.room-status.active{display:block}.leave-room{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(72px,env(safe-area-inset-top));z-index:9;display:none;width:96px;background:linear-gradient(#ff7d82,#d64a5d)}
+    .room-row{display:flex;gap:4px}.room-panel{padding:5px;border:2px solid #101b32;border-radius:13px;background:rgba(10,38,69,.94);box-shadow:0 3px 0 #101b32}.room-panel input{min-width:0;width:78px;height:28px;border:2px solid #101b32;border-radius:7px;text-align:center;font:900 12px Arial,sans-serif;text-transform:uppercase;color:#17334d;background:#eafaff;touch-action:auto}.room-panel button,.auto-toggle,.leave-room{height:28px;border:2px solid #101b32;border-radius:8px;background:linear-gradient(#62def0,#1b96db);color:white;font:900 8px Arial,sans-serif;box-shadow:0 2px 0 #101b32;cursor:pointer;touch-action:manipulation}.room-panel button{flex:1}.room-code{display:flex;align-items:center;gap:3px}.room-code input{flex:1;width:auto}.room-share{display:none;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;margin-top:6px;padding:7px 9px;border:2px solid #ffe45c;border-radius:10px;background:linear-gradient(120deg,#163d65,#102b49);box-shadow:inset 0 0 0 1px #ffffff20}.room-share.show{display:grid}.room-share-label{grid-column:1/-1;color:#aee8ff;font-size:8px;font-weight:900;letter-spacing:1.1px;text-align:left}.room-share-code{color:#ffe45c;font:1000 25px/1.05 'Courier New',monospace;letter-spacing:5px;text-shadow:0 2px #071321}.room-share button{min-width:70px;padding:0 8px;background:linear-gradient(#fff06b,#f5ad25);color:#55340a;font-size:9px}.room-share-meta{grid-column:1/-1;color:#d4ecff;font-size:8px;font-weight:800;text-align:left}.room-share-meta b{color:#71f0d0}.room-status{display:none;min-height:10px;padding-top:4px;color:#ffe45c;font-size:8px;text-align:center}.room-status.active{display:block}.leave-room{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(72px,env(safe-area-inset-top));z-index:9;display:none;width:96px;background:linear-gradient(#ff7d82,#d64a5d)}
     @media(max-width:700px){.room-settings{bottom:max(88px,calc(env(safe-area-inset-bottom) + 88px));width:min(270px,84vw)}.room-panel{padding:3px}.room-panel input{width:64px;font-size:11px}.room-panel button,.auto-toggle,.leave-room{font-size:8px}.leave-room{top:max(64px,env(safe-area-inset-top))}}
     @media(max-aspect-ratio:4/5){.room-settings{bottom:max(82px,calc(env(safe-area-inset-bottom) + 82px));width:min(260px,82vw)}.room-panel{padding:3px}.room-panel input{font-size:11px}}
     @media(max-width:700px) and (orientation:landscape){.room-settings{bottom:max(66px,calc(env(safe-area-inset-bottom) + 66px));width:min(300px,70vw)}.room-panel{padding:3px}.room-panel input,.room-panel button,.auto-toggle{height:26px}}
@@ -215,8 +215,14 @@
         <button id="createRoom" type="button">CREAR SALA</button>
         <div class="room-code"><input id="roomCodeInput" maxlength="6" autocomplete="off" aria-label="Código de sala" placeholder="CÓDIGO"><button id="joinRoom" type="button">UNIRSE</button></div>
       </div>
+      <div class="room-share" id="roomShare" aria-live="polite">
+        <span class="room-share-label">CÓDIGO PRIVADO · COMPÁRTELO CON TU EQUIPO</span>
+        <output class="room-share-code" id="activeRoomCode">------</output>
+        <button id="copyRoomCode" type="button">COPIAR</button>
+        <span class="room-share-meta" id="roomMeta"><b>ANFITRIÓN</b> · 1/8 JUGADORES</span>
+      </div>
       <button class="auto-toggle" id="autoAttackToggle" type="button" aria-pressed="true">ATAQUE AUTOMÁTICO: SÍ</button>
-      <div class="room-status" id="roomStatus" role="status">Modo local disponible</div>
+      <div class="room-status" id="roomStatus" role="status" aria-live="polite">Modo local disponible</div>
     </div>
   </section>
   <button class="leave-room" id="leaveRoom" type="button">SALIR DE SALA</button>
@@ -266,14 +272,59 @@ function openRoulette(){const today=new Date().toISOString().slice(0,10),used=pr
 function onFeatureClick(e){const claim=e.target.closest('[data-claim]');if(claim){const m=missionDefs.find(item=>item.id===claim.dataset.claim);if(!m||missionValue(m)<m.goal||progress.claimed.includes(m.id))return;progress.claimed.push(m.id);progress.coins+=m.reward;saveProgress();openMissions();GameAudio.sfx('victory');return}if(e.target.closest('#spinDaily')){const today=new Date().toISOString().slice(0,10);if(progress.dailyDate===today)return;const prizes=[{label:'100 monedas',coins:100},{label:'250 monedas',coins:250},{label:'500 monedas',coins:500},{label:'10 gemas',gems:10},{label:'20 gemas',gems:20},{label:'75 monedas',coins:75},{label:'1,000 monedas',coins:1000},{label:'5 gemas',gems:5}];const index=Math.floor(Math.random()*prizes.length),prize=prizes[index],wheel=document.getElementById('dailyWheel'),btn=document.getElementById('spinDaily'),note=document.getElementById('dailyNote');btn.disabled=true;wheel.style.transform=`rotate(${1440+360-index*45-22.5}deg)`;GameAudio.sfx('wave');setTimeout(()=>{if(prize.coins)progress.coins+=prize.coins;if(prize.gems)progress.gems+=prize.gems;progress.dailyDate=today;progress.lastPrize=prize.label;saveProgress();note.textContent=`¡Ganaste ${prize.label}! Vuelve mañana.`;btn.textContent='PREMIO RECLAMADO';GameAudio.sfx('victory')},2900)}}
 document.getElementById('missionsBtn').addEventListener('click',openMissions);document.getElementById('rouletteBtn').addEventListener('click',openRoulette);document.getElementById('featureClose').addEventListener('click',closeFeature);document.getElementById('featureContent').addEventListener('click',onFeatureClick);document.getElementById('featureModal').addEventListener('click',e=>{if(e.target.id==='featureModal')closeFeature()});document.getElementById('abilityChoices').addEventListener('click',e=>{const card=e.target.closest('[data-ability]');if(card)chooseAbility(card.dataset.ability)});document.getElementById('abilityModal').addEventListener('click',e=>{if(e.target.id==='abilityModal')return});addEventListener('keydown',e=>{if(e.key==='Escape'){closeFeature();if(abilityPending)e.preventDefault()}if(abilityPending&&['1','2','3'].includes(e.key)){const card=document.querySelectorAll('#abilityChoices [data-ability]')[Number(e.key)-1];if(card)chooseAbility(card.dataset.ability)}});saveProgress();
 function makePlayer(){if(player)scene.remove(player);player=fishMesh(0xffa82e,false);player.scale.set(.9,.9,.9);player.position.set(0,.35,3);scene.add(player)}makePlayer();
-const roomStatus=document.getElementById('roomStatus'),leaveRoomButton=document.getElementById('leaveRoom');
-function setRoomStatus(text){roomStatus.textContent=text;roomStatus.classList.toggle('active',text!==''&&text!== 'Modo local disponible')}
+const roomStatus=document.getElementById('roomStatus'),leaveRoomButton=document.getElementById('leaveRoom'),roomShare=document.getElementById('roomShare'),roomMeta=document.getElementById('roomMeta'),activeRoomCode=document.getElementById('activeRoomCode'),copyRoomCodeButton=document.getElementById('copyRoomCode');let roomPlayerCount=0,roomIsHost=false;
+function setRoomStatus(text){roomStatus.textContent=text;roomStatus.classList.toggle('active',text!==''&&text!=='Modo local disponible')}
+function updateRoomDisplay(){roomShare.classList.toggle('show',!!roomCode);activeRoomCode.textContent=roomCode||'------';roomMeta.innerHTML=`<b>${roomIsHost?'ANFITRIÓN':'JUGADOR'}</b> · ${roomPlayerCount}/8 JUGADORES`;copyRoomCodeButton.textContent='COPIAR'}
 function clearRemotePlayers(){for(const remote of remotePlayers.values())scene.remove(remote.group);remotePlayers.clear()}
 function upsertRemotePlayer(data){if(!data?.id||data.id===roomPlayerId)return;let remote=remotePlayers.get(data.id);if(!remote){const group=fishMesh(0x55d8ff);group.scale.set(.82,.82,.82);scene.add(group);remote={group,name:data.name||'Jugador'};remotePlayers.set(data.id,remote)}remote.group.position.set(Number(data.x)||0,.35,Number(data.z)||0);remote.group.rotation.y=Number(data.ry)||0;remote.name=data.name||remote.name}
-function sendRoomAction(action){roomAction=action;if(roomSocket?.readyState===WebSocket.OPEN){roomSocket.send(JSON.stringify(action));roomAction=null;return}if(roomSocket?.readyState===WebSocket.CONNECTING)return;try{const protocol=location.protocol==='https:'?'wss:':'ws:';roomSocket=new WebSocket(`${protocol}//${location.host}`);const socket=roomSocket;setRoomStatus('Conectando a la sala…');socket.addEventListener('open',()=>{if(roomAction&&socket===roomSocket){socket.send(JSON.stringify(roomAction));roomAction=null}});socket.addEventListener('message',event=>{let msg;try{msg=JSON.parse(event.data)}catch{return}if(msg.type==='room-created'||msg.type==='room-joined'){roomCode=msg.code;roomPlayerId=msg.id;clearRemotePlayers();(msg.players||[]).forEach(upsertRemotePlayer);leaveRoomButton.style.display='block';document.getElementById('roomCodeInput').value=roomCode;setRoomStatus(`Sala ${roomCode} · ${(msg.players?.length||0)+(msg.type==='room-joined'?1:0)}/8 jugadores`)}else if(msg.type==='player-joined'){upsertRemotePlayer(msg.player);setRoomStatus(`Sala ${roomCode} · ${msg.players||remotePlayers.size+1}/8 jugadores`)}else if(msg.type==='player-state'){const remote=remotePlayers.get(msg.id);if(remote){remote.group.position.x=Number(msg.x)||0;remote.group.position.z=Number(msg.z)||0;remote.group.rotation.y=Number(msg.ry)||0}}else if(msg.type==='player-left'){const remote=remotePlayers.get(msg.id);if(remote)scene.remove(remote.group);remotePlayers.delete(msg.id);setRoomStatus(`Sala ${roomCode} · ${msg.players||remotePlayers.size+1}/8 jugadores`)}else if(msg.type==='error'){setRoomStatus(`${msg.message} · Modo local disponible`)}});socket.addEventListener('close',()=>{if(socket!==roomSocket)return;roomSocket=null;roomAction=null;roomCode=null;roomPlayerId=null;clearRemotePlayers();leaveRoomButton.style.display='none';setRoomStatus('Modo local disponible · conexión cerrada')});socket.addEventListener('error',()=>setRoomStatus('No se pudo conectar · modo local disponible'))}catch{roomSocket=null;setRoomStatus('No se pudo conectar · modo local disponible')}}
+function sendRoomAction(action){
+  roomAction=action;
+  if(roomSocket?.readyState===WebSocket.OPEN){roomSocket.send(JSON.stringify(action));roomAction=null;return}
+  if(roomSocket?.readyState===WebSocket.CONNECTING)return;
+  try{
+    const protocol=location.protocol==='https:'?'wss:':'ws:';
+    roomSocket=new WebSocket(`${protocol}//${location.host}`);
+    const socket=roomSocket;
+    setRoomStatus('Conectando a la sala…');
+    socket.addEventListener('open',()=>{if(roomAction&&socket===roomSocket){socket.send(JSON.stringify(roomAction));roomAction=null}});
+    socket.addEventListener('message',event=>{
+      let msg;try{msg=JSON.parse(event.data)}catch{return}
+      if(msg.type==='room-created'||msg.type==='room-joined'){
+        roomCode=msg.code;roomPlayerId=msg.id;roomIsHost=msg.hostId?msg.hostId===roomPlayerId:msg.type==='room-created';
+        roomPlayerCount=msg.type==='room-created'?(msg.players||[]).length:(msg.players||[]).length+1;
+        clearRemotePlayers();(msg.players||[]).forEach(upsertRemotePlayer);leaveRoomButton.style.display='block';
+        document.getElementById('roomCodeInput').value=roomCode;updateRoomDisplay();
+        setRoomStatus(msg.type==='room-created'?'Sala privada creada. Comparte el código para invitar.':'Te uniste a la sala cooperativa.');
+      }else if(msg.type==='player-joined'){
+        upsertRemotePlayer(msg.player);roomPlayerCount=msg.players||remotePlayers.size+1;if(msg.hostId)roomIsHost=msg.hostId===roomPlayerId;updateRoomDisplay();
+        setRoomStatus('Nuevo compañero conectado.');
+      }else if(msg.type==='player-state'){
+        const remote=remotePlayers.get(msg.id);if(remote){remote.group.position.x=Number(msg.x)||0;remote.group.position.z=Number(msg.z)||0;remote.group.rotation.y=Number(msg.ry)||0}
+      }else if(msg.type==='player-left'){
+        const remote=remotePlayers.get(msg.id);if(remote)scene.remove(remote.group);remotePlayers.delete(msg.id);
+        roomPlayerCount=msg.players??Math.max(1,remotePlayers.size+1);if(msg.hostId)roomIsHost=msg.hostId===roomPlayerId;updateRoomDisplay();setRoomStatus('Un jugador salió de la sala.');
+      }else if(msg.type==='error'){
+        setRoomStatus(`${msg.message} Puedes seguir jugando en modo local.`);
+      }
+    });
+    socket.addEventListener('close',()=>{
+      if(socket!==roomSocket)return;roomSocket=null;roomAction=null;roomCode=null;roomPlayerId=null;roomPlayerCount=0;roomIsHost=false;
+      clearRemotePlayers();leaveRoomButton.style.display='none';updateRoomDisplay();setRoomStatus('Modo local disponible · conexión cerrada');
+    });
+    socket.addEventListener('error',()=>setRoomStatus('No se pudo conectar · modo local disponible'));
+  }catch{roomSocket=null;setRoomStatus('No se pudo conectar · modo local disponible')}
+}
 document.getElementById('createRoom').addEventListener('click',()=>sendRoomAction({type:'create',name:'Pez'}));
 document.getElementById('joinRoom').addEventListener('click',()=>{const code=document.getElementById('roomCodeInput').value.trim().toUpperCase();if(!code){setRoomStatus('Escribe el código de la sala.');return}sendRoomAction({type:'join',code,name:'Pez'})});
 document.getElementById('roomCodeInput').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)});
+async function copyRoomCode(){
+  if(!roomCode)return;
+  let copied=false;
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(roomCode);copied=true}}catch{}
+  if(!copied){const area=document.createElement('textarea');area.value=roomCode;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();try{copied=document.execCommand('copy')}catch{}area.remove()}
+  if(copied){copyRoomCodeButton.textContent='¡COPIADO!';copyRoomCodeButton.style.background='linear-gradient(#72edb6,#24bc7b)';setRoomStatus(`Código ${roomCode} copiado al portapapeles.`);setTimeout(()=>{copyRoomCodeButton.textContent='COPIAR';copyRoomCodeButton.style.background='' },1600)}else{setRoomStatus(`No se pudo copiar. Código: ${roomCode}`)}
+}
+copyRoomCodeButton.addEventListener('click',copyRoomCode);
 leaveRoomButton.addEventListener('click',()=>{if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'leave'}));roomCode=null;roomPlayerId=null;roomAction=null;clearRemotePlayers();leaveRoomButton.style.display='none';setRoomStatus('Modo local disponible');if(roomSocket){const socket=roomSocket;roomSocket=null;socket.close()}});
 const autoAttackToggle=document.getElementById('autoAttackToggle');function updateAutoAttackButton(){autoAttackToggle.textContent=`ATAQUE AUTOMÁTICO: ${autoAttack?'SÍ':'NO'}`;autoAttackToggle.classList.toggle('off',!autoAttack);autoAttackToggle.setAttribute('aria-pressed',String(autoAttack))}updateAutoAttackButton();
 autoAttackToggle.addEventListener('click',()=>{autoAttack=!autoAttack;try{localStorage.setItem(GAME_PREFS_KEY,JSON.stringify({autoAttack}))}catch{}updateAutoAttackButton()});
