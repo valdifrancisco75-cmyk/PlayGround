@@ -253,11 +253,54 @@
 </div>
 <div id="featureModal" aria-hidden="true"><section class="feature-panel" role="dialog" aria-modal="true" aria-labelledby="featureTitle"><button class="feature-close" id="featureClose" aria-label="Cerrar">✕</button><h2 id="featureTitle">MISIONES</h2><div id="featureContent"></div></section></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const loadingScreen=document.getElementById('loading-screen');
+function showStartupError(stage,error){
+  console.error(`[FishBlast] Fallo durante ${stage}:`,error);
+  if(!loadingScreen)return;
+  loadingScreen.classList.remove('ready');
+  const heading=loadingScreen.querySelector('h2');
+  const copy=loadingScreen.querySelector('.loading-copy p');
+  const track=loadingScreen.querySelector('.loading-track');
+  if(heading)heading.textContent='NO SE PUDO INICIAR';
+  if(copy)copy.textContent=stage==='la carga de Three.js'
+    ?'No se pudo descargar el motor del juego. Comprueba tu conexión e inténtalo de nuevo.'
+    :stage==='la creación de WebGL'
+      ?'Este navegador o dispositivo no pudo iniciar WebGL. Activa la aceleración gráfica o prueba otro navegador.'
+      :stage==='la validación del DOM'
+        ?'La página no contiene todos los controles necesarios. Recarga para volver a intentarlo.'
+        :'Se produjo un error al preparar el juego. Recarga para volver a intentarlo.';
+  if(track)track.style.display='none';
+  let retry=loadingScreen.querySelector('#startupRetry');
+  if(!retry){
+    retry=document.createElement('button');retry.id='startupRetry';retry.type='button';retry.textContent='RECARGAR';
+    retry.style.cssText='margin-top:14px;padding:12px 22px;border:3px solid #071426;border-radius:12px;background:#ffe45c;color:#10243a;font-weight:900;cursor:pointer';
+    retry.addEventListener('click',()=>location.reload());
+    loadingScreen.querySelector('.loading-copy')?.appendChild(retry);
+  }
+  retry.hidden=false;
+}
+let startupStage='la carga de Three.js';
+async function loadThree(){
+  let timeoutId;
+  try{
+    return await Promise.race([
+      import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),
+      new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Tiempo de espera agotado al cargar Three.js')),20000)})
+    ]);
+  }finally{clearTimeout(timeoutId)}
+}
+try{
+const THREE=await loadThree();
+startupStage='la validación del DOM';
+const requiredIds=['game','loading-screen','menu','play','autoAttackToggle','createRoom','joinRoom','roomCodeInput','roomStatus','muteBtn','musicVol','sfxVol'];
+const missingIds=requiredIds.filter(id=>!document.getElementById(id));
+if(missingIds.length)throw new Error(`Elementos DOM ausentes: ${missingIds.join(', ')}`);
 const host=document.getElementById('game');
+startupStage='la creación de WebGL';
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x6bc4df); scene.fog=new THREE.Fog(0x6bc4df,30,65);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100); camera.position.set(0,12,15); camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
+startupStage='la inicialización del juego';
 scene.add(new THREE.HemisphereLight(0xcceeff,0x39709a,2.2)); const sun=new THREE.DirectionalLight(0xffffff,2.8); sun.position.set(-12,20,10); sun.castShadow=true; scene.add(sun);
 const ground=new THREE.Mesh(new THREE.CircleGeometry(21,48),new THREE.MeshStandardMaterial({color:0x47bcaf,roughness:.85})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
 const rim=new THREE.Mesh(new THREE.TorusGeometry(21,1.1,8,48),new THREE.MeshStandardMaterial({color:0xe3dfbd,roughness:.7})); rim.rotation.x=Math.PI/2; rim.position.y=.15; scene.add(rim);
@@ -1023,6 +1066,9 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 requestAnimationFrame(()=>{
   showLoading('PREPARANDO EL OCÉANO','Sincronizando peces, oleadas y sonido…',showMainMenu);
 });
+}catch(error){
+  showStartupError(startupStage,error);
+}
 </script>
 </body>
 </html>
