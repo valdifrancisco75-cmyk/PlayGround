@@ -327,12 +327,12 @@ const missingIds=requiredIds.filter(id=>!document.getElementById(id));
 if(missingIds.length)throw new Error(`Elementos DOM ausentes: ${missingIds.join(', ')}`);
 const host=document.getElementById('game');
 startupStage='la creación de WebGL';
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x6bc4df); scene.fog=new THREE.Fog(0x6bc4df,46,96);
+const seaColor=0xfff27a;const scene=new THREE.Scene(); scene.background=new THREE.Color(seaColor); scene.fog=new THREE.Fog(seaColor,46,96);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,220); camera.position.set(0,27,34); camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; host.appendChild(renderer.domElement);
 startupStage='la inicialización del juego';
 scene.add(new THREE.HemisphereLight(0xcceeff,0x39709a,2.2)); const sun=new THREE.DirectionalLight(0xffffff,2.8); sun.position.set(-18,28,16); scene.add(sun);
-const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0x47bcaf,roughness:.85})); ground.rotation.x=-Math.PI/2; scene.add(ground);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0xffd84a,roughness:.85})); ground.rotation.x=-Math.PI/2; scene.add(ground);
 const rim=new THREE.Mesh(new THREE.TorusGeometry(34,1.35,10,96),new THREE.MeshStandardMaterial({color:0xe3dfbd,roughness:.7})); rim.rotation.x=Math.PI/2; rim.position.y=.15; scene.add(rim);
 for(let i=0;i<55;i++){let r=34+Math.random()*26,a=Math.random()*Math.PI*2;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*0.45,0),new THREE.MeshStandardMaterial({color:0x8dd7cf}));m.position.set(Math.cos(a)*r,.1,Math.sin(a)*r);scene.add(m)}
 const keys={},move={x:0,y:0};
