@@ -11,13 +11,13 @@
   function fit(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
   addEventListener('resize',fit);fit();
   function text(s,x,y,size=16,color='#f7f8fc',weight=600,align='left'){ctx.fillStyle=color;ctx.font=`${weight} ${size}px "DM Sans", sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
-  function box(x,y,w,h,color,r=14,stroke=null){round(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
-  function gradient(x,y,w,h,c1,c2,r=14){round(x,y,w,h,r);const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fill()}
+  function box(x,y,w,h,color,r=14,stroke=null){round(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+  function gradient(x,y,w,h,c1,c2,r=14){round(x,y,w,h,r);ctx.fillStyle=c1;ctx.fill();ctx.save();ctx.globalAlpha=.38;ctx.fillStyle=c2;ctx.beginPath();ctx.moveTo(x+w*.18,y+h);ctx.lineTo(x+w,y+h*.12);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();ctx.restore()}
   function button(id,label,x,y,w,h,kind='primary',sub=''){buttons.push({id,x,y,w,h});let fill=kind==='primary'?'#c5f36b':kind==='danger'?'#ff6c78':kind==='ghost'?'#20283a':'#303a50';box(x,y+3,w,h,kind==='primary'?'#78963d':'#0a0f1b',14);box(x,y,w,h,fill,14,kind==='ghost'?'#ffffff19':null);text(label,x+w/2,y+h/2-(sub?6:0),Math.min(17,h*.27),kind==='primary'?'#172018':'#f7f8fc',800,'center');if(sub)text(sub,x+w/2,y+h/2+13,11,'#627044',700,'center')}
   function panel(x,y,w,h){box(x,y,w,h,'#171e2eee',22,'#ffffff12')}
   function badge(label,x,y,w,color='#c5f36b'){box(x,y,w,28,'#ffffff0d',14,'#ffffff18');text(label,x+w/2,y+14,12,color,800,'center')}
   function toast(msg){toastNode.textContent=msg;toastNode.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastNode.classList.remove('show'),2100)}
-  function bg(){ctx.fillStyle='#101524';ctx.fillRect(0,0,W,H);const g=ctx.createRadialGradient(W*.75,H*.18,10,W*.75,H*.18,Math.max(W,H)*.8);g.addColorStop(0,'#1c2940');g.addColorStop(1,'#101524');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.globalAlpha=.12;for(let i=0;i<34;i++){let x=(i*173)%W,y=(i*271)%H;ctx.fillStyle=i%3?'#d8f39b':'#75d9e8';ctx.beginPath();ctx.arc(x,y,1+(i%3),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+  function bg(){ctx.fillStyle='#17183e';ctx.fillRect(0,0,W,H);ctx.fillStyle='#252372';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*.68,0);ctx.lineTo(W*.38,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();ctx.fillStyle='#3a2c88';ctx.beginPath();ctx.moveTo(W*.68,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(W*.38,H);ctx.closePath();ctx.fill();ctx.globalAlpha=.16;ctx.fillStyle='#7de3ff';for(let i=0;i<18;i++){let x=(i*277)%W,y=(i*139+58)%H;ctx.beginPath();ctx.arc(x,y,2+(i%4),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
   function shark(x,y,scale=1,angle=0,level=save.level,skin=save.skin){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
     // sneaker feet
     for(const sy of [-15,15]){ctx.save();ctx.translate(-9,sy);ctx.rotate(-.16);box(-13,-6,25,13,skin?'#ffd55d':'#f4f7ff',6);box(-8,-8,14,5,skin?'#fff0ad':'#82e5ee',3);ctx.fillStyle='#202b45';ctx.fillRect(-13,4,25,3);ctx.restore()}
@@ -147,17 +147,16 @@
     const swim=Math.sin(t), tailStroke=Math.sin(t*.78)*.55;
     const tailY=swim*4.8, tailTip=swim*13.5, idle=Math.sin(now*.002)*.018;
     ctx.save();ctx.translate(x,y);ctx.rotate(angle+idle);ctx.scale(scale,scale);
-    // Cola segmentada: pedúnculo flexible, aleta en forma de lanza y barrido suave.
-    ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-20,-4);
+    // Cola segmentada con contorno grueso tipo cel-shading.
+    ctx.fillStyle=variant?.accent||'#82e5ee';ctx.strokeStyle='#17213a';ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-20,-4);
     ctx.bezierCurveTo(-26,-7+tailY*.35,-31,-5+tailY*.7,-35,-2+tailY);
     ctx.quadraticCurveTo(-39,-10+tailTip,-43,-13+tailTip*.45);
     ctx.quadraticCurveTo(-35,-2+tailStroke*3,-42,12+tailTip);
     ctx.quadraticCurveTo(-36,9+tailTip*.25,-33,6+tailY*.7);
-    ctx.bezierCurveTo(-29,8+tailY*.35,-24,6,-20,4);ctx.closePath();ctx.fill();
-    // Cuerpo bajo en polígonos: elipse + convergencia de cabeza y cola.
-    ctx.fillStyle=variant?.color||'#54c9dd';ctx.beginPath();ctx.moveTo(-23,0);
-    ctx.bezierCurveTo(-18,-20,12,-22,25,-5);ctx.quadraticCurveTo(28,0,25,5);
-    ctx.bezierCurveTo(12,22,-18,20,-23,0);ctx.closePath();ctx.fill();
+    ctx.bezierCurveTo(-29,8+tailY*.35,-24,6,-20,4);ctx.closePath();ctx.fill();ctx.stroke();
+    // Cuerpo facetado con tres planos de color y borde oscuro.
+    ctx.fillStyle=variant?.color||'#54c9dd';ctx.beginPath();ctx.moveTo(-23,0);ctx.lineTo(-16,-17);ctx.lineTo(7,-20);ctx.lineTo(25,-5);ctx.lineTo(28,3);ctx.lineTo(16,17);ctx.lineTo(-12,19);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff5c8';ctx.globalAlpha=.72;ctx.beginPath();ctx.moveTo(-15,-14);ctx.lineTo(7,-18);ctx.lineTo(20,-7);ctx.lineTo(3,-7);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
     // Aletas laterales y dorsal con oscilación ligera.
     ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-6,-15);
     ctx.quadraticCurveTo(-2,-29+swim*2,8,-27);ctx.quadraticCurveTo(11,-18,9,-15);ctx.closePath();ctx.fill();
@@ -319,11 +318,11 @@
     ctx.fillStyle=b.color||'#ff668d';ctx.beginPath();ctx.arc(0,0,boss?31:23,0,Math.PI*2);ctx.fill();
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     ctx.fillStyle='#142333';ctx.beginPath();ctx.ellipse(-5,14,20,7,0,0,Math.PI*2);ctx.fill();
-    // Silueta irregular y cola segmentada; no usa shaders ni texturas pesadas.
+    // Silueta low-poly, cola segmentada y contorno cel-shaded.
     const twitch=Math.sin(now*.006+b.schoolSeed)*3;
-    ctx.fillStyle=b.accent||'#ffc2c7';ctx.beginPath();ctx.moveTo(-16,-7);
+    ctx.fillStyle=b.accent||'#ffc2c7';ctx.strokeStyle='#17213a';ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-16,-7);
     ctx.quadraticCurveTo(-25,-17+twitch,-35,-22+twitch*.6);ctx.quadraticCurveTo(-30,-3,-37,12+twitch);
-    ctx.quadraticCurveTo(-25,8,-17,4);ctx.closePath();ctx.fill();
+    ctx.quadraticCurveTo(-25,8,-17,4);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.fillStyle=b.color||'#ff668d';ctx.beginPath();ctx.moveTo(-19,-3);
     ctx.bezierCurveTo(-14,-21,12,-18+(twitch*.12),20,-7);ctx.lineTo(25,1);
     ctx.bezierCurveTo(16,20,-15,20,-20,6);ctx.closePath();ctx.fill();
