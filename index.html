@@ -420,12 +420,50 @@ let joystickDirection={x:0,z:-1};
 const abilityLevels={power:0,rapid:0,swift:0,guard:0};let guardCharges=0,abilityPending=false;
 const GAME_PREFS_KEY='fishblast-game-v1';let autoAttack=true;try{autoAttack=JSON.parse(localStorage.getItem(GAME_PREFS_KEY)||'{}').autoAttack!==false}catch{}
 let roomSocket=null,roomCode=null,roomPlayerId=null,roomAction=null,roomRequestPending=false,lastNetworkState=0;const remotePlayers=new Map();
-let globalPlayerId=null,globalPeersList=[];
+let globalPlayerId=null,globalPeersList=[],globalReconnectTimer=null,globalConnecting=false;
 const globalPeers=document.getElementById('globalPeers'),globalChat=document.getElementById('globalChat'),globalChatInput=document.getElementById('globalChatInput'),globalCompose=document.getElementById('globalCompose');
 function globalPlayerName(){return String(localStorage.getItem('fishblast-player-name')||'Jugador').trim().slice(0,16)||'Jugador'}
 function renderGlobalPeers(){if(!globalPeers)return;globalPeers.innerHTML=globalPeersList.filter(p=>p.id!==globalPlayerId).map(p=>`<div class="global-peer"><span title="${p.name}">${p.name}</span><button type="button" data-invite="${p.id}" ${roomCode?'':'disabled'} title="${roomCode?'Invitar a mi sala':'Crea o únete a una sala primero'}">INV.</button></div>`).join('')||'<div class="global-peer"><span>Sin otros jugadores</span></div>';globalPeers.querySelectorAll('[data-invite]').forEach(button=>button.addEventListener('click',()=>{if(!roomCode)return;try{roomSocket?.send(JSON.stringify({type:'global-invite',targetId:button.dataset.invite,code:roomCode}))}catch{setRoomStatus('No se pudo enviar la invitación.')}}))}
 function appendGlobalMessage(name,text){if(!globalChat)return;const p=document.createElement('p');const b=document.createElement('b');b.textContent=`${name}: `;p.append(b,document.createTextNode(text));globalChat.append(p);while(globalChat.children.length>40)globalChat.firstElementChild.remove();globalChat.scrollTop=globalChat.scrollHeight}
 function registerGlobalPeer(){if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'global-register',name:globalPlayerName()}))}
+function handleGlobalSocketMessage(event){
+  let msg;try{msg=JSON.parse(event.data)}catch{return}
+  if(msg.type==='global-registered'){globalPlayerId=msg.id;globalPeersList=msg.peers||[];renderGlobalPeers();setRoomStatus('Chat global conectado.');}
+  else if(msg.type==='global-presence'){globalPeersList=msg.peers||[];renderGlobalPeers();}
+  else if(msg.type==='global-message'){appendGlobalMessage(msg.name||'Jugador',msg.text||'');if(msg.name&&msg.name!==globalPlayerName()){try{GameAudio.unlock();GameAudio.sfx('tick')}catch{}}}
+  else if(msg.type==='global-invite-result'){setRoomStatus(msg.message||'Resultado de invitación.');appendGlobalMessage('Sistema',msg.message||'Invitación procesada.')}
+  else if(msg.type==='global-invite'){appendGlobalMessage('Sistema',`${msg.fromName||'Un jugador'} te invita con el código ${msg.code}.`);roomCodeInput.value=msg.code;setRoomStatus(`Invitación recibida: ${msg.code}. Pulsa UNIRSE para aceptar.`)}
+}
+function connectGlobalChat(){
+  if(roomCode||roomRequestPending||roomSocket?.readyState===WebSocket.OPEN||roomSocket?.readyState===WebSocket.CONNECTING||globalConnecting)return;
+  globalConnecting=true;
+  try{
+    const protocol=location.protocol==='https:'?'wss:':'ws:';
+    roomSocket=new WebSocket(`${protocol}//${location.host}`);const socket=roomSocket;
+    setRoomStatus('Conectando al chat global…');updateRoomDisplay();
+    socket.addEventListener('open',()=>{globalConnecting=false;registerGlobalPeer()});
+    socket.addEventListener('message',event=>{
+      const preview=(()=>{try{return JSON.parse(event.data)}catch{return null}})();
+      if(preview?.type?.startsWith?.('global-'))handleGlobalSocketMessage(event);
+      else if(socket===roomSocket)handleRoomSocketMessage(event);
+    });
+    socket.addEventListener('close',()=>{
+      if(socket!==roomSocket)return;
+      roomSocket=null;globalPlayerId=null;globalConnecting=false;clearRemotePlayers();leaveRoomButton.style.display='none';updateRoomDisplay();setRoomStatus('Chat desconectado · reconectando…');
+      clearTimeout(globalReconnectTimer);globalReconnectTimer=setTimeout(connectGlobalChat,2500);
+    });
+    socket.addEventListener('error',()=>{if(socket===roomSocket)setRoomStatus('No se pudo conectar al chat global.')});
+  }catch{globalConnecting=false;roomSocket=null;setRoomStatus('No se pudo conectar al chat global.')}
+}
+function handleRoomSocketMessage(event){
+  let msg;try{msg=JSON.parse(event.data)}catch{return}
+  if(msg.type==='room-created'||msg.type==='room-joined'){roomRequestPending=false;roomAction=null;roomCode=msg.code;roomPlayerId=msg.id;roomIsHost=msg.hostId?msg.hostId===roomPlayerId:msg.type==='room-created';clearRemotePlayers();(msg.players||[]).forEach(upsertRemotePlayer);roomPlayerCount=Math.min(4,remotePlayers.size+1);leaveRoomButton.style.display='block';roomCodeInput.value=roomCode;updateRoomDisplay();setRoomStatus(msg.type==='room-created'?'Sala privada creada. Comparte el código para invitar.':'Te uniste a la sala cooperativa.')}
+  else if(msg.type==='player-joined'){upsertRemotePlayer(msg.player);roomPlayerCount=msg.players||remotePlayers.size+1;if(msg.hostId)roomIsHost=msg.hostId===roomPlayerId;updateRoomDisplay();setRoomStatus('Nuevo compañero conectado.')}
+  else if(msg.type==='player-state'){const remote=remotePlayers.get(msg.id);if(remote){remote.group.position.x=Number(msg.x)||0;remote.group.position.z=Number(msg.z)||0;remote.group.rotation.y=Number(msg.ry)||0}}
+  else if(msg.type==='player-left'){const remote=remotePlayers.get(msg.id);if(remote)scene.remove(remote.group);remotePlayers.delete(msg.id);roomPlayerCount=msg.players??Math.max(1,remotePlayers.size+1);if(msg.hostId)roomIsHost=msg.hostId===roomPlayerId;updateRoomDisplay();setRoomStatus('Un jugador salió de la sala.')}
+  else if(msg.type==='error'){roomRequestPending=false;roomAction=null;updateRoomDisplay();setRoomStatus(`${msg.message} Puedes seguir jugando en modo local.`)}
+  else handleGlobalSocketMessage(event);
+}
 const abilityDefs=[{id:'power',icon:'💥',name:'POTENCIA',cat:'ataque',desc:'+1 de daño por disparo y nivel.',max:5},{id:'rapid',icon:'⚡',name:'DISPARO RÁPIDO',cat:'ataque',desc:'Dispara un 12% más rápido por nivel.',max:5},{id:'swift',icon:'🌊',name:'ALETAS VELOCES',cat:'movilidad',desc:'Muévete un 16% más rápido por nivel.',max:5},{id:'guard',icon:'🛡️',name:'BURBUJA ESCUDO',cat:'defensa',desc:'Una carga de escudo por nivel; se recarga cada oleada.',max:3}];
 function renderAbilities(){const hud=document.getElementById('abilitiesHud');hud.innerHTML=abilityDefs.filter(a=>abilityLevels[a.id]>0).map(a=>`<span class="ability-chip ${a.id==='guard'?'shield':''}" title="${a.name}">${a.icon}<b>${a.id==='guard'?guardCharges:abilityLevels[a.id]}</b></span>`).join('')}
 function chooseAbility(id){if(!abilityPending)return;const def=abilityDefs.find(a=>a.id===id);if(!def||abilityLevels[id]>=def.max)return;abilityLevels[id]++;if(id==='guard')guardCharges=abilityLevels.guard;abilityPending=false;document.getElementById('abilityModal').classList.remove('show');document.getElementById('abilityModal').setAttribute('aria-hidden','true');renderAbilities();spawnWave()}
@@ -517,7 +555,7 @@ function sendRoomAction(action){
     const socket=roomSocket;
     setRoomStatus('Conectando a la sala…');
     updateRoomDisplay();
-    socket.addEventListener('open',()=>{registerGlobalPeer();if(roomAction&&socket===roomSocket){try{socket.send(JSON.stringify(roomAction));roomAction=null}catch{roomRequestPending=false;roomAction=null;updateRoomDisplay();setRoomStatus('No se pudo enviar la solicitud · modo local disponible')}}});
+    socket.addEventListener('open',()=>{globalConnecting=false;registerGlobalPeer();if(roomAction&&socket===roomSocket){try{socket.send(JSON.stringify(roomAction));roomAction=null}catch{roomRequestPending=false;roomAction=null;updateRoomDisplay();setRoomStatus('No se pudo enviar la solicitud · modo local disponible')}}});
     socket.addEventListener('message',event=>{
       let msg;try{msg=JSON.parse(event.data)}catch{return}
       if(msg.type==='room-created'||msg.type==='room-joined'){
@@ -568,8 +606,9 @@ globalCompose?.addEventListener('submit',event=>{
   const text=String(globalChatInput?.value||'').trim().slice(0,180);
   if(!text)return;
   if(roomSocket?.readyState===WebSocket.OPEN){roomSocket.send(JSON.stringify({type:'global-message',text}));globalChatInput.value=''}
-  else setRoomStatus('Conecta al juego para usar el chat global.');
+  else {setRoomStatus('Conectando al chat global…');connectGlobalChat();setTimeout(()=>{if(roomSocket?.readyState===WebSocket.OPEN&&roomSocket.readyState!==undefined){roomSocket.send(JSON.stringify({type:'global-register',name:globalPlayerName()}));setTimeout(()=>{if(roomSocket?.readyState===WebSocket.OPEN){roomSocket.send(JSON.stringify({type:'global-message',text}));globalChatInput.value=''}},120)}},120)}
 });
+connectGlobalChat();
 createRoomButton.addEventListener('click',()=>{
   if(roomCode||createRoomButton.disabled)return;
   const suggestedCode=generateRoomCode();
@@ -682,7 +721,7 @@ function spawnEnemy(isBoss){
   document.body.appendChild(health);
 
   const enemySpeed=isBoss?(1.12+tier*.12+wave*.018):(1.35+wave*.055)*(1+Math.random()*0.16);
-  const e={group:g,hp,maxHp:hp,speed:Math.min(enemySpeed,isBoss?4.8:5.2),boss:isBoss,shot:Math.random()*2,specialTimer:isBoss?2.5:0,specialState:'approach',chargeDir:new THREE.Vector3(),chargeTime:0,telegraphRing,telegraphLine:null,health};
+  const e={group:g,hp,maxHp:hp,speed:Math.min(enemySpeed,isBoss?4.8:5.2),boss:isBoss,shot:Math.random()*2,specialTimer:isBoss?2.5:0,specialState:'approach',chargeDir:new THREE.Vector3(),chargeTime:0,telegraphRing,telegraphLine:null,tier,burstShot:0,health};
   enemies.push(e);
   if(isBoss){boss=e;document.getElementById('bossbar').style.display='block';document.getElementById('bossName').textContent=tier>1?`TIBURÓN BRUTO · NIVEL ${tier}`:'TIBURÓN BRUTO';GameAudio.sfx('boss');GameAudio.setIntensity(2)}
 }
@@ -795,6 +834,16 @@ joystick.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyRect=joystick.g
 joystick.addEventListener('pointerup',()=>{joyId=null;move.x=move.y=0;stick.style.transform=''});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest?.('button'))shoot()});
 function burst(pos,color){for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.TetrahedronGeometry(.09,0),new THREE.MeshBasicMaterial({color}));m.position.copy(pos);scene.add(m);particles.push({mesh:m,vel:new THREE.Vector3((Math.random()-.5)*.18,.08+Math.random()*.12,(Math.random()-.5)*.18),life:35})}}
+function bossRadialBurst(e,count,spreadOffset=0){
+  for(let i=0;i<count;i++){
+    const angle=(i/count)*Math.PI*2+spreadOffset;
+    const dir=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshBasicMaterial({color:0xff2020,depthWrite:false}));
+    mesh.position.copy(e.group.position).addScaledVector(dir,.9);scene.add(mesh);
+    projectiles.push({mesh,vel:dir.multiplyScalar(7.2+e.tier*.45),life:4.5,damage:5,enemy:true,radius:.38});
+  }
+  burst(e.group.position,0xff244f);GameAudio.sfx('boss');
+}
 function damagePlayer(e){
   if(guardCharges>0){guardCharges--;renderAbilities();GameAudio.sfx('shield');burst(player.position,0x55ddff);const away=e.group.position.clone().sub(player.position);away.y=0;if(away.lengthSq())away.normalize();e.group.position.add(away.multiplyScalar(3));return}
   health=Math.max(0,health-5);
@@ -1170,6 +1219,12 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
     p.mesh.position.addScaledVector(p.vel,dt);
     p.life-=dt;
     let hit=false;
+    if(p.enemy){
+      if(p.mesh.position.distanceToSquared(player.position)<(.9+(p.radius||.38))*(.9+(p.radius||.38))){damagePlayer({group:p.mesh});hit=true}
+      if(!hit&&p.life<=0)hit=true;
+      if(hit||p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}
+      continue;
+    }
     for(let j=enemies.length-1;j>=0;j--){
       const e=enemies[j];
       const segment=p.mesh.position.clone().sub(previous);
@@ -1214,7 +1269,38 @@ player.userData.tail.rotation.y=Math.sin(t*11)*.45;player.position.y=.35+Math.si
     }
     if(hit||p.life<=0){scene.remove(p.mesh);projectiles.splice(i,1)}
   }
-  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];const to=player.position.clone().sub(e.group.position);const d=to.length();to.y=0;if(d>0)to.normalize();if(e.boss){e.specialTimer-=dt;if(e.specialState==='approach'&&e.specialTimer>0&&e.specialTimer<=1.1){if(e.telegraphRing){e.telegraphRing.visible=true;e.telegraphRing.material.opacity=.55+Math.abs(Math.sin(t*11))*0.45;e.telegraphRing.scale.setScalar(1+Math.abs(Math.sin(t*11))*0.12)} }else if(e.telegraphRing){e.telegraphRing.visible=false}if(e.specialState==='approach'&&e.specialTimer<=0){e.specialState='charge';e.chargeDir.copy(to).normalize();e.chargeTime=.72;if(e.telegraphRing)e.telegraphRing.visible=false;burst(e.group.position,0xff6688);GameAudio.sfx('boss')}else if(e.specialState==='charge'){e.group.position.add(e.chargeDir.clone().multiplyScalar(dt*7.4));e.chargeTime-=dt;if(e.chargeTime<=0){e.specialState='approach';e.specialTimer=Math.max(2.1,4.2-Math.floor(wave/5)*.18)}}else e.group.position.add(to.multiplyScalar(e.speed*dt))}else e.group.position.add(to.multiplyScalar(e.speed*dt));e.group.lookAt(player.position.x,e.group.position.y,player.position.z);e.group.userData.tail.rotation.y=Math.sin(t*(e.boss?6:9)+i)*.5;e.group.position.y=e.group.userData.baseY+Math.sin(t*4+i)*.035;if(d<(e.boss?1.9:1.05)&&!e.hitCooldown){damagePlayer(e);e.hitCooldown=true;setTimeout(()=>e.hitCooldown=false,900)}if(e.boss){document.getElementById('bossfill').style.width=(100*e.hp/e.maxHp)+'%'}} }
+  for(let i=enemies.length-1;i>=0;i--){
+    const e=enemies[i];const to=player.position.clone().sub(e.group.position);const d=to.length();to.y=0;if(d>0)to.normalize();
+    if(e.boss){
+      e.specialTimer-=dt;
+      const level=Math.max(1,Math.floor(wave/5));
+      if(e.specialState==='approach'){
+        if(e.specialTimer>0&&e.specialTimer<=1.1){if(e.telegraphRing){e.telegraphRing.visible=true;e.telegraphRing.material.opacity=.55+Math.abs(Math.sin(t*11))*0.45;e.telegraphRing.scale.setScalar(1+Math.abs(Math.sin(t*11))*0.12)}}else if(e.telegraphRing)e.telegraphRing.visible=false;
+        if(e.specialTimer<=0){
+          if(level>=3&&((e.burstShot++ % 3)===2)){
+            e.specialState='burst';e.specialTimer=.85;bossRadialBurst(e,10+Math.min(level*2,8),t*.7);
+          }else if(level>=2&&(d>7)){
+            e.specialState='charge';e.chargeDir.copy(to).normalize();e.chargeTime=Math.max(.48,.72-level*.025);e.specialTimer=0;if(e.telegraphRing)e.telegraphRing.visible=false;burst(e.group.position,0xff6688);GameAudio.sfx('boss');
+          }else{
+            e.specialState='charge';e.chargeDir.copy(to).normalize();e.chargeTime=.72;e.specialTimer=0;if(e.telegraphRing)e.telegraphRing.visible=false;burst(e.group.position,0xff6688);GameAudio.sfx('boss');
+          }
+        }else e.group.position.add(to.multiplyScalar(e.speed*(1+.08*level)*dt));
+      }else if(e.specialState==='charge'){
+        e.group.position.add(e.chargeDir.clone().multiplyScalar(dt*(7.4+level*.42)));
+        e.chargeTime-=dt;
+        if(e.chargeTime<=0){e.specialState='approach';e.specialTimer=Math.max(1.55,3.8-level*.24)}
+      }else if(e.specialState==='burst'){
+        e.specialTimer-=dt;
+        if(e.specialTimer<=-.45){e.specialState='approach';e.specialTimer=Math.max(1.7,3.5-level*.22)}
+      }
+      if(level>=4&&e.specialTimer<-.9&&e.specialState==='approach'&&d>9){
+        const offset=new THREE.Vector3((Math.random()-.5)*9,0,(Math.random()-.5)*9);e.group.position.copy(player.position).add(offset);const radial=Math.atan2(e.group.position.z-player.position.z,e.group.position.x-player.position.x);e.group.position.x=player.position.x+Math.cos(radial)*9;e.group.position.z=player.position.z+Math.sin(radial)*9;e.specialTimer=Math.max(1.8,3.2-level*.18);burst(e.group.position,0xff55aa);GameAudio.sfx('boss');
+      }
+    }else e.group.position.add(to.multiplyScalar(e.speed*dt));
+    e.group.lookAt(player.position.x,e.group.position.y,player.position.z);e.group.userData.tail.rotation.y=Math.sin(t*(e.boss?6:9)+i)*.5;e.group.position.y=e.group.userData.baseY+Math.sin(t*4+i)*.035;
+    if(d<(e.boss?1.9:1.05)&&!e.hitCooldown){damagePlayer(e);e.hitCooldown=true;setTimeout(()=>e.hitCooldown=false,900)}
+    if(e.boss){document.getElementById('bossfill').style.width=(100*e.hp/e.maxHp)+'%'}
+  }
 for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.addScaledVector(p.vel,dt*60);p.vel.y-=.008*dt*60;p.life-=dt*60;if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
  for(const remote of remotePlayers.values()){remote.group.userData.tail.rotation.y=Math.sin(t*10)*.4;remote.group.position.y=.35+Math.sin(t*4)*.04}
  const targetX=player?.position.x||0,targetZ=player?.position.z||0;
