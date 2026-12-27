@@ -142,7 +142,34 @@
     else {ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill()}
     ctx.restore()
   }
-  function renderFish(x,y,scale,angle,variant,particles=true){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);ctx.fillStyle=variant?.color||'#54c9dd';ctx.beginPath();ctx.ellipse(0,0,27,21,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-34,-12);ctx.lineTo(-31,0);ctx.lineTo(-34,12);ctx.closePath();ctx.fill();ctx.fillStyle='#d5fbf4';ctx.beginPath();ctx.ellipse(6,7,17,11,0,0,Math.PI);ctx.fill();ctx.fillStyle='#328ea9';ctx.beginPath();ctx.moveTo(-8,-16);ctx.lineTo(1,-32);ctx.lineTo(11,-15);ctx.closePath();ctx.fill();ctx.fillStyle='#172139';ctx.beginPath();ctx.arc(13,-6,3,0,0,Math.PI*2);ctx.fill();ctx.restore();drawFishPattern(variant,x,y,scale);if(particles&&variant){ctx.save();ctx.translate(x,y);ctx.globalAlpha=.7;for(let i=0;i<10;i++){let a=i*Math.PI*2/10+performance.now*.0002,r=35+i%3*7;ctx.fillStyle=variant.accent;ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,variant.pattern==='celeste'||variant.pattern==='oraculo'?2.2:1.4,0,Math.PI*2);ctx.fill()}ctx.restore()}}
+  function renderFish(x,y,scale,angle,variant,particles=true){
+    const now=performance.now(), isMobile=W<720, t=now*.004;
+    const swim=Math.sin(t), tail=swim*.18, idle=Math.sin(now*.002)*.025;
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle+idle);ctx.scale(scale,scale);
+    // Cola: aleteo sobre una sola geometría animada.
+    ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-19,0);
+    ctx.quadraticCurveTo(-31,-4+tail*8,-36,-13+tail*16);
+    ctx.quadraticCurveTo(-32,-1+tail*3,-36,13+tail*16);
+    ctx.quadraticCurveTo(-31,4-tail*8,-19,0);ctx.closePath();ctx.fill();
+    // Cuerpo bajo en polígonos: elipse + convergencia de cabeza y cola.
+    ctx.fillStyle=variant?.color||'#54c9dd';ctx.beginPath();ctx.moveTo(-23,0);
+    ctx.bezierCurveTo(-18,-20,12,-22,25,-5);ctx.quadraticCurveTo(28,0,25,5);
+    ctx.bezierCurveTo(12,22,-18,20,-23,0);ctx.closePath();ctx.fill();
+    // Aletas laterales y dorsal con oscilación ligera.
+    ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-6,-15);
+    ctx.quadraticCurveTo(-2,-29+swim*2,8,-27);ctx.quadraticCurveTo(11,-18,9,-15);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(1,15);ctx.quadraticCurveTo(-5,28+tail*5,-14,22);
+    ctx.quadraticCurveTo(-10,16,-3,12);ctx.closePath();ctx.fill();
+    // Banda ventral y ojo, pocos trazos por instancia.
+    ctx.fillStyle='#d5fbf4';ctx.beginPath();ctx.ellipse(7,8,17,8,-.12,0,Math.PI);ctx.fill();
+    ctx.fillStyle='#172139';ctx.beginPath();ctx.arc(15,-6,3,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    drawFishPattern(variant,x,y,scale);
+    // Partículas limitadas en móvil: 4 normalmente, 10 solo en escenas grandes.
+    if(particles&&variant){const count=isMobile?4:10;ctx.save();ctx.translate(x,y);ctx.globalAlpha=.48;
+      ctx.fillStyle=variant.accent;for(let i=0;i<count;i++){const a=i*Math.PI*2/count+t*.05,r=32+i%3*7;
+        ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,isMobile?1.2:1.6,0,Math.PI*2);ctx.fill()}ctx.restore()}
+  }
   function gachaSpinTick(){if(gacha?.phase==='spin'&&performance.now()-gacha.lastTone>120){gacha.lastTone=performance.now();gachaTone('spin')}}
   function drawHome(){buttons=[];bg();
     const mobile=W<720,left=mobile?24:Math.max(48,W*.09),titleY=mobile?H*.16:H*.25,hx=mobile?W*.5:W*.72,hy=mobile?H*.43:H*.51,hs=mobile?1.18:1.7;
