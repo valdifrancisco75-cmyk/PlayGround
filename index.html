@@ -370,20 +370,35 @@ function showLoading(message, detail, onComplete){
     onComplete?.();
   },5000);
 }
+function showMainMenu(){
+  playing=false;
+  abilityPending=false;
+  document.getElementById('menu').style.display='block';
+  document.getElementById('result').style.display='none';
+  document.getElementById('bossbar').style.display='none';
+  document.getElementById('abilitiesHud').classList.remove('show');
+  document.getElementById('abilityModal').classList.remove('show');
+  document.getElementById('abilityModal').setAttribute('aria-hidden','true');
+  document.getElementById('leaveConfirm').classList.remove('show');
+  document.getElementById('leaveConfirm').setAttribute('aria-hidden','true');
+  document.getElementById('audioDock').classList.add('menu-open');
+  for(const enemy of enemies)scene.remove(enemy.group);
+  enemies=[];boss=null;
+  for(const projectile of projectiles)scene.remove(projectile.mesh);
+  projectiles=[];
+  for(const particle of particles)scene.remove(particle.mesh);
+  particles=[];
+  clearRemotePlayers?.();
+  if(document.pointerLockElement)document.exitPointerLock?.();
+  if(typeof GameAudio==='object')GameAudio.setMode('menu');
+}
 function leaveToMenu(){
   showLoading('VOLVIENDO AL MENÚ','Preparando el menú principal…',()=>{
     if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'leave'}));
     roomCode=null;roomPlayerId=null;roomAction=null;
     clearRemotePlayers();leaveRoomButton.style.display='none';updateRoomDisplay();setRoomStatus('Modo local disponible');
     if(roomSocket){const socket=roomSocket;roomSocket=null;socket.close()}
-    leaveConfirm.classList.remove('show');leaveConfirm.setAttribute('aria-hidden','true');
-    playing=false;abilityPending=false;
-    document.getElementById('abilityModal').classList.remove('show');document.getElementById('abilityModal').setAttribute('aria-hidden','true');
-    document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';
-    document.getElementById('abilitiesHud').classList.remove('show');
-    document.getElementById('menu').style.display='block';document.getElementById('audioDock').classList.add('menu-open');
-    if(document.pointerLockElement)document.exitPointerLock?.();
-    GameAudio.setMode('menu');
+    showMainMenu();
   });
 }
 leaveRoomButton.addEventListener('click',openLeaveConfirm);
@@ -748,10 +763,7 @@ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.add(
  renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 requestAnimationFrame(()=>{
-  loadingTransitionTimer=setTimeout(()=>{
-    loadingTransitionTimer=null;
-    document.getElementById('loading-screen')?.classList.add('ready');
-  },5000);
+  showLoading('PREPARANDO EL OCÉANO','Sincronizando peces, oleadas y sonido…',showMainMenu);
 });
 </script>
 </body>
