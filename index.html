@@ -327,10 +327,10 @@ const host=document.getElementById('game');
 startupStage='la creación de WebGL';
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x6bc4df); scene.fog=new THREE.Fog(0x6bc4df,46,96);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,220); camera.position.set(0,27,34); camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; host.appendChild(renderer.domElement);
 startupStage='la inicialización del juego';
-scene.add(new THREE.HemisphereLight(0xcceeff,0x39709a,2.2)); const sun=new THREE.DirectionalLight(0xffffff,2.8); sun.position.set(-18,28,16); sun.castShadow=true; scene.add(sun);
-const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0x47bcaf,roughness:.85})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xcceeff,0x39709a,2.2)); const sun=new THREE.DirectionalLight(0xffffff,2.8); sun.position.set(-18,28,16); scene.add(sun);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0x47bcaf,roughness:.85})); ground.rotation.x=-Math.PI/2; scene.add(ground);
 const rim=new THREE.Mesh(new THREE.TorusGeometry(34,1.35,10,96),new THREE.MeshStandardMaterial({color:0xe3dfbd,roughness:.7})); rim.rotation.x=Math.PI/2; rim.position.y=.15; scene.add(rim);
 for(let i=0;i<55;i++){let r=34+Math.random()*26,a=Math.random()*Math.PI*2;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*0.45,0),new THREE.MeshStandardMaterial({color:0x8dd7cf}));m.position.set(Math.cos(a)*r,.1,Math.sin(a)*r);scene.add(m)}
 const keys={},move={x:0,y:0};
@@ -343,13 +343,12 @@ function fishMesh(color=0xffaa36,boss=false){
   // Cuerpo ovalado y aplanado, con contorno natural en lugar de formas cúbicas.
   const body=new THREE.Mesh(new THREE.SphereGeometry(.78*s,20,14),mat);
   body.scale.set(1.38,0.72,0.48);
-  body.castShadow=true;
   g.add(body);
 
   // Vientre claro y bandas laterales suavizan el aspecto robótico.
   const bellyMat=new THREE.MeshStandardMaterial({color:0xffefbe,roughness:.6});
   const belly=new THREE.Mesh(new THREE.SphereGeometry(.76*s,18,10),bellyMat);
-  belly.scale.set(1.25,0.34,0.5);belly.position.y=-.38*s;belly.castShadow=true;g.add(belly);
+  belly.scale.set(1.25,0.34,0.5);belly.position.y=-.38*s;g.add(belly);
   const stripeMat=new THREE.MeshStandardMaterial({color:boss?0x6a1f53:new THREE.Color(color).offsetHSL(.13,.18,.12).getHex(),roughness:.5,emissive:boss?0x3a0e2a:0x17243a,emissiveIntensity:.28});
   for(const z of [-.39,.39]){
     const stripe=new THREE.Mesh(new THREE.TorusGeometry(.48*s,.025*s,5,28),stripeMat);
@@ -358,12 +357,12 @@ function fishMesh(color=0xffaa36,boss=false){
 
   // Cabeza, hocico redondeado y ojos naturales.
   const head=new THREE.Mesh(new THREE.SphereGeometry(.48*s,16,12),mat);
-  head.scale.set(.9,.82,.68);head.position.x=.72*s;head.castShadow=true;g.add(head);
+  head.scale.set(.9,.82,.68);head.position.x=.72*s;g.add(head);
   const eyeWhite=new THREE.MeshStandardMaterial({color:0xf7f4d8,roughness:.35});
   const pupilMat=new THREE.MeshStandardMaterial({color:0x162033,roughness:.25});
   for(const side of [-1,1]){
     const eye=new THREE.Mesh(new THREE.SphereGeometry(.105*s,10,8),eyeWhite);
-    eye.position.set(.78*s,.22*s,side*.43*s);eye.castShadow=true;g.add(eye);
+    eye.position.set(.78*s,.22*s,side*.43*s);g.add(eye);
     const pupil=new THREE.Mesh(new THREE.SphereGeometry(.048*s,8,6),pupilMat);
     pupil.position.set(.86*s,.22*s,side*.525*s);g.add(pupil);
   }
@@ -371,14 +370,14 @@ function fishMesh(color=0xffaa36,boss=false){
   // Aletas dorsal, pectorales y caudal suaves.
   const finMat=new THREE.MeshStandardMaterial({color:boss?0xff6688:new THREE.Color(color).offsetHSL(-.08,.3,.16).getHex(),roughness:.45,emissive:boss?0x55152f:0x283f55,emissiveIntensity:boss?.75:.38,side:THREE.DoubleSide});
   const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.48*s,.78*s,3),finMat);
-  dorsal.position.set(-.12*s,.66*s,0);dorsal.rotation.z=.08;dorsal.scale.z=.18;dorsal.castShadow=true;g.add(dorsal);
+  dorsal.position.set(-.12*s,.66*s,0);dorsal.rotation.z=.08;dorsal.scale.z=.18;g.add(dorsal);
   for(const side of [-1,1]){
     const fin=new THREE.Mesh(new THREE.ConeGeometry(.42*s,.86*s,3),finMat);
-    fin.position.set(.12*s,-.05*s,side*.58*s);fin.rotation.z=Math.PI/2;fin.rotation.x=side*.42;fin.scale.z=.22;fin.castShadow=true;g.add(fin);
+    fin.position.set(.12*s,-.05*s,side*.58*s);fin.rotation.z=Math.PI/2;fin.rotation.x=side*.42;fin.scale.z=.22;g.add(fin);
   }
   const tail=new THREE.Group();
   const tailShape=new THREE.Mesh(new THREE.ConeGeometry(.55*s,1.15*s,3),finMat);
-  tailShape.rotation.z=Math.PI/2;tailShape.position.x=-1.15*s;tailShape.scale.z=.18;tailShape.castShadow=true;tail.add(tailShape);
+  tailShape.rotation.z=Math.PI/2;tailShape.position.x=-1.15*s;tailShape.scale.z=.18;tail.add(tailShape);
   g.add(tail);g.userData.tail=tail;
 
   // Armas láser visibles a los costados, apuntando hacia delante.
@@ -389,7 +388,7 @@ function fishMesh(color=0xffaa36,boss=false){
     const mount=new THREE.Group();
     mount.position.set(.38*s,-.02*s,side*.58*s);
     const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.09*s,.13*s,.72*s,10),gunMat);
-    barrel.rotation.z=Math.PI/2;barrel.position.x=.38*s;barrel.castShadow=true;mount.add(barrel);
+    barrel.rotation.z=Math.PI/2;barrel.position.x=.38*s;mount.add(barrel);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.112*s,.018*s,6,16),glowMat);
     ring.rotation.y=Math.PI/2;ring.position.x=.76*s;mount.add(ring);
     const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.07*s,.12*s,10),glowMat);
@@ -435,7 +434,7 @@ function openMissions(){const html=`<div class="mission-list">${missionDefs.map(
 function openRoulette(){const today=new Date().toISOString().slice(0,10),used=progress.dailyDate===today;showFeature('🎡 RULETA DIARIA',`<div class="wheel-pointer">▼</div><div class="wheel-wrap" id="dailyWheel"></div><p class="daily-note" id="dailyNote">${used?`Premio de hoy: ${progress.lastPrize||'¡Vuelve mañana!'}`:'¡Un giro gratis cada día!'}</p><button class="daily-spin" id="spinDaily" ${used?'disabled':''}>${used?'VUELVE MAÑANA':'GIRAR GRATIS'}</button>`)}
 function onFeatureClick(e){const claim=e.target.closest('[data-claim]');if(claim){const m=missionDefs.find(item=>item.id===claim.dataset.claim);if(!m||missionValue(m)<m.goal||progress.claimed.includes(m.id))return;progress.claimed.push(m.id);progress.coins+=m.reward;saveProgress();openMissions();GameAudio.sfx('victory');return}if(e.target.closest('#spinDaily')){const today=new Date().toISOString().slice(0,10);if(progress.dailyDate===today)return;const prizes=[{label:'100 monedas',coins:100},{label:'250 monedas',coins:250},{label:'500 monedas',coins:500},{label:'10 gemas',gems:10},{label:'20 gemas',gems:20},{label:'75 monedas',coins:75},{label:'1,000 monedas',coins:1000},{label:'5 gemas',gems:5}];const index=Math.floor(Math.random()*prizes.length),prize=prizes[index],wheel=document.getElementById('dailyWheel'),btn=document.getElementById('spinDaily'),note=document.getElementById('dailyNote');btn.disabled=true;wheel.style.transform=`rotate(${1440+360-index*45-22.5}deg)`;GameAudio.sfx('wave');setTimeout(()=>{if(prize.coins)progress.coins+=prize.coins;if(prize.gems)progress.gems+=prize.gems;progress.dailyDate=today;progress.lastPrize=prize.label;saveProgress();note.textContent=`¡Ganaste ${prize.label}! Vuelve mañana.`;btn.textContent='PREMIO RECLAMADO';GameAudio.sfx('victory')},2900)}}
 document.getElementById('missionsBtn').addEventListener('click',openMissions);document.getElementById('rouletteBtn').addEventListener('click',openRoulette);document.getElementById('featureClose').addEventListener('click',closeFeature);document.getElementById('featureContent').addEventListener('click',onFeatureClick);document.getElementById('featureModal').addEventListener('click',e=>{if(e.target.id==='featureModal')closeFeature()});document.getElementById('abilityChoices').addEventListener('click',e=>{const card=e.target.closest('[data-ability]');if(card)chooseAbility(card.dataset.ability)});document.getElementById('abilityModal').addEventListener('click',e=>{if(e.target.id==='abilityModal')return});addEventListener('keydown',e=>{if(e.key==='Escape'){closeFeature();if(abilityPending)e.preventDefault()}if(abilityPending&&['1','2','3'].includes(e.key)){const card=document.querySelectorAll('#abilityChoices [data-ability]')[Number(e.key)-1];if(card)chooseAbility(card.dataset.ability)}});saveProgress();
-function makePlayer(){if(player)scene.remove(player);player=fishMesh(0x26d6ff,false);player.scale.set(.9,.9,.9);player.position.set(0,.35,3);scene.add(player)}makePlayer();
+function makePlayer(){if(player)scene.remove(player);player=fishMesh(0xffd21f,false);player.scale.set(.9,.9,.9);player.position.set(0,.35,3);scene.add(player)}makePlayer();
 const roomStatus=document.getElementById('roomStatus'),leaveRoomButton=document.getElementById('leaveRoom'),roomShare=document.getElementById('roomShare'),roomSlots=document.getElementById('roomSlots'),roomMeta=document.getElementById('roomMeta'),activeRoomCode=document.getElementById('activeRoomCode'),copyRoomCodeButton=document.getElementById('copyRoomCode'),createRoomButton=document.getElementById('createRoom'),joinRoomButton=document.getElementById('joinRoom'),roomCodeInput=document.getElementById('roomCodeInput');let roomPlayerCount=0,roomIsHost=false;
 function setRoomStatus(text){roomStatus.textContent=text;roomStatus.classList.toggle('active',text!==''&&text!=='Modo local disponible')}
 function updateRoomDisplay(){
@@ -625,8 +624,7 @@ function spawnWave(){enemies.forEach(e=>{scene.remove(e.group);if(e.health)e.hea
 function spawnEnemy(isBoss){
   const angle=Math.random()*Math.PI*2,r=12+Math.random()*5,tier=Math.floor(wave/5);
   const scale=isBoss?1.55+Math.min(tier*.035,.35):1+Math.min(wave/85,.9);
-  const enemyPalette=[0xff3e78,0xff7b22,0xffd43b,0x55e675,0x29d7cb,0x45aaff,0x9b63ff,0xe74cff];
-  const enemyColor=isBoss?0xb84dff:enemyPalette[(enemies.length+wave-1)%enemyPalette.length];
+  const enemyColor=isBoss?0xb84dff:0xff3b32;
   const g=fishMesh(enemyColor,isBoss);
   g.scale.setScalar(scale);g.position.set(Math.cos(angle)*r,.35,Math.sin(angle)*r);scene.add(g);
   const hp=isBoss?(70+wave*8+tier*tier*10):(4+Math.floor(wave*.55+wave*wave*.008));
