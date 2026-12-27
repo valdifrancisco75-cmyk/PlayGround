@@ -30,7 +30,9 @@ function wireFrame(opcode, payload) {
 }
 
 function send(ws, message) {
-  if (ws.readyState === 1) ws.write(wireFrame(1, JSON.stringify(message)));
+  if (ws && !ws.destroyed && ws.writable) {
+    ws.write(wireFrame(1, JSON.stringify(message)));
+  }
 }
 
 function roomCode() {
@@ -39,15 +41,17 @@ function roomCode() {
   return code;
 }
 
-function broadcast(room, message, except) {
-  for (const peer of room.players) if (peer !== except) send(peer.ws, message);
+function broadcast(room, message, exceptSocket) {
+  for (const player of room.players.values()) {
+    if (player.ws !== exceptSocket) send(player.ws, message);
+  }
 }
 
 function closePeer(ws) {
   const room = ws.room;
   if (!room) return;
   const leavingId = ws.player?.id;
-  room.players.delete(ws.player);
+  if (leavingId) room.players.delete(leavingId);
   ws.room = null;
   ws.player = null;
   if (room.host?.id === leavingId) {
