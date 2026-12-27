@@ -307,14 +307,14 @@ const missingIds=requiredIds.filter(id=>!document.getElementById(id));
 if(missingIds.length)throw new Error(`Elementos DOM ausentes: ${missingIds.join(', ')}`);
 const host=document.getElementById('game');
 startupStage='la creación de WebGL';
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x6bc4df); scene.fog=new THREE.Fog(0x6bc4df,30,65);
-const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,180); camera.position.set(0,19,24); camera.lookAt(0,0,0);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x6bc4df); scene.fog=new THREE.Fog(0x6bc4df,46,96);
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,220); camera.position.set(0,27,34); camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
 startupStage='la inicialización del juego';
-scene.add(new THREE.HemisphereLight(0xcceeff,0x39709a,2.2)); const sun=new THREE.DirectionalLight(0xffffff,2.8); sun.position.set(-12,20,10); sun.castShadow=true; scene.add(sun);
-const ground=new THREE.Mesh(new THREE.CircleGeometry(21,48),new THREE.MeshStandardMaterial({color:0x47bcaf,roughness:.85})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
-const rim=new THREE.Mesh(new THREE.TorusGeometry(21,1.1,8,48),new THREE.MeshStandardMaterial({color:0xe3dfbd,roughness:.7})); rim.rotation.x=Math.PI/2; rim.position.y=.15; scene.add(rim);
-for(let i=0;i<35;i++){let r=21+Math.random()*20,a=Math.random()*Math.PI*2;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*0.35,0),new THREE.MeshStandardMaterial({color:0x8dd7cf}));m.position.set(Math.cos(a)*r,.1,Math.sin(a)*r);scene.add(m)}
+scene.add(new THREE.HemisphereLight(0xcceeff,0x39709a,2.2)); const sun=new THREE.DirectionalLight(0xffffff,2.8); sun.position.set(-18,28,16); sun.castShadow=true; scene.add(sun);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),new THREE.MeshStandardMaterial({color:0x47bcaf,roughness:.85})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(34,1.35,10,96),new THREE.MeshStandardMaterial({color:0xe3dfbd,roughness:.7})); rim.rotation.x=Math.PI/2; rim.position.y=.15; scene.add(rim);
+for(let i=0;i<55;i++){let r=34+Math.random()*26,a=Math.random()*Math.PI*2;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*0.45,0),new THREE.MeshStandardMaterial({color:0x8dd7cf}));m.position.set(Math.cos(a)*r,.1,Math.sin(a)*r);scene.add(m)}
 const keys={},move={x:0,y:0};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function fishMesh(color=0xffaa36,boss=false){
@@ -1003,8 +1003,8 @@ if(len>1){mx/=len;mz/=len}
 const swiftSpeed=8.4*Math.pow(1.12,abilityLevels.swift);
 player.position.x+=mx*swiftSpeed*dt;
 player.position.z+=mz*swiftSpeed*dt;
-// El círculo jugable coincide con el borde interior del terreno, no con el radio máximo.
-const mapRadius=17.8;
+// El círculo jugable coincide con el borde interior del terreno ampliado.
+const mapRadius=31.8;
 const playerRadius=Math.hypot(player.position.x,player.position.z);
 if(playerRadius>mapRadius){
   const scale=mapRadius/playerRadius;
@@ -1076,9 +1076,10 @@ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.addS
  const targetX=player?.position.x||0,targetZ=player?.position.z||0;
  const aspect=innerWidth/innerHeight;
  const portrait=aspect<1;
- const viewScale=portrait?1.18:THREE.MathUtils.clamp(1.05/aspect,.88,1.12);
- const desiredY=19*viewScale+(player?.position.y||0)*.12;
- const desiredZ=(24*viewScale)+(portrait?1.8:0)+(targetZ*.18);
+ const narrowScale=portrait?THREE.MathUtils.clamp(1/aspect,1.15,1.58):1;
+ const viewScale=narrowScale*THREE.MathUtils.clamp(1.08/aspect,.92,1.18);
+ const desiredY=27*viewScale+(player?.position.y||0)*.12;
+ const desiredZ=(34*viewScale)+(portrait?3.2:0)+(targetZ*.12);
  const cameraBlend=1-Math.exp(-dt*4.2);
  camera.position.x=THREE.MathUtils.lerp(camera.position.x,targetX,cameraBlend);
  camera.position.y=THREE.MathUtils.lerp(camera.position.y,desiredY,cameraBlend);
