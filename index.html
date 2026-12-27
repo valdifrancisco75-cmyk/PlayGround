@@ -612,17 +612,17 @@ autoAttackToggle.addEventListener('click',()=>{autoAttack=!autoAttack;try{localS
 function spawnWave(){enemies.forEach(e=>{scene.remove(e.group);if(e.health)e.health.remove()});enemies=[];boss=null;document.getElementById('bossbar').style.display='none';guardCharges=abilityLevels.guard;renderAbilities();let count=Math.min(3+(wave-1),18);if(wave%5===0){spawnEnemy(true)}for(let i=0;i<count;i++)spawnEnemy(false);document.getElementById('waveLabel').textContent=`OLEADA ${wave}`;updateLabels();GameAudio.setIntensity(boss?2:wave>=6?1:0)}
 function spawnEnemy(isBoss){
   const angle=Math.random()*Math.PI*2,r=12+Math.random()*5,tier=Math.floor(wave/5);
-  const scale=isBoss?1.55+Math.min(tier*.035,.35):1+Math.min(wave/100,.7);
+  const scale=isBoss?1.55+Math.min(tier*.035,.35):1+Math.min(wave/85,.9);
   const g=fishMesh(isBoss?0x9e5a9e:(wave>50?0x63c9a5:0xff6a6e),isBoss);
   g.scale.setScalar(scale);g.position.set(Math.cos(angle)*r,.35,Math.sin(angle)*r);scene.add(g);
-  const hp=isBoss?(70+wave*8+tier*tier*8):(4+Math.floor(wave*.32));
+  const hp=isBoss?(70+wave*8+tier*tier*10):(4+Math.floor(wave*.55+wave*wave*.008));
   const telegraphRing=isBoss?(()=>{const ring=new THREE.Mesh(new THREE.RingGeometry(1.55,1.82,32),new THREE.MeshBasicMaterial({color:0xff1f32,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(0,-.28,0);ring.visible=false;g.add(ring);return ring})():null;
 
   const health=document.createElement('div');health.className='enemy-health';
   health.innerHTML='<div class="enemy-health-number">'+hp+' / '+hp+'</div><div class="enemy-health-track"><div class="enemy-health-fill"></div></div>';
   document.body.appendChild(health);
 
-  const e={group:g,hp,maxHp:hp,speed:(isBoss?.95+tier*.045:1.15+wave*.018)*(1+Math.random()*0.25),boss:isBoss,shot:Math.random()*2,specialTimer:isBoss?2.5:0,specialState:'approach',chargeDir:new THREE.Vector3(),chargeTime:0,telegraphRing,telegraphLine:null,health};
+  const e={group:g,hp,maxHp:hp,speed:(isBoss?.95+tier*.045:Math.min(1.15+wave*.025,2.15))*(1+Math.random()*0.28),boss:isBoss,shot:Math.random()*2,specialTimer:isBoss?2.5:0,specialState:'approach',chargeDir:new THREE.Vector3(),chargeTime:0,telegraphRing,telegraphLine:null,health};
   enemies.push(e);
   if(isBoss){boss=e;document.getElementById('bossbar').style.display='block';document.getElementById('bossName').textContent=tier>1?`TIBURÓN BRUTO · NIVEL ${tier}`:'TIBURÓN BRUTO';GameAudio.sfx('boss');GameAudio.setIntensity(2)}
 }
