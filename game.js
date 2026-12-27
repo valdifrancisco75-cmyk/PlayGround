@@ -143,14 +143,17 @@
     ctx.restore()
   }
   function renderFish(x,y,scale,angle,variant,particles=true){
-    const now=performance.now(), isMobile=W<720, t=now*.004;
-    const swim=Math.sin(t), tail=swim*.18, idle=Math.sin(now*.002)*.025;
+    const now=performance.now(), isMobile=W<720, t=now*.0032;
+    const swim=Math.sin(t), tailStroke=Math.sin(t*.78)*.55;
+    const tailY=swim*4.8, tailTip=swim*13.5, idle=Math.sin(now*.002)*.018;
     ctx.save();ctx.translate(x,y);ctx.rotate(angle+idle);ctx.scale(scale,scale);
-    // Cola: aleteo sobre una sola geometría animada.
-    ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-19,0);
-    ctx.quadraticCurveTo(-31,-4+tail*8,-36,-13+tail*16);
-    ctx.quadraticCurveTo(-32,-1+tail*3,-36,13+tail*16);
-    ctx.quadraticCurveTo(-31,4-tail*8,-19,0);ctx.closePath();ctx.fill();
+    // Cola segmentada: pedúnculo flexible, aleta en forma de lanza y barrido suave.
+    ctx.fillStyle=variant?.accent||'#82e5ee';ctx.beginPath();ctx.moveTo(-20,-4);
+    ctx.bezierCurveTo(-26,-7+tailY*.35,-31,-5+tailY*.7,-35,-2+tailY);
+    ctx.quadraticCurveTo(-39,-10+tailTip,-43,-13+tailTip*.45);
+    ctx.quadraticCurveTo(-35,-2+tailStroke*3,-42,12+tailTip);
+    ctx.quadraticCurveTo(-36,9+tailTip*.25,-33,6+tailY*.7);
+    ctx.bezierCurveTo(-29,8+tailY*.35,-24,6,-20,4);ctx.closePath();ctx.fill();
     // Cuerpo bajo en polígonos: elipse + convergencia de cabeza y cola.
     ctx.fillStyle=variant?.color||'#54c9dd';ctx.beginPath();ctx.moveTo(-23,0);
     ctx.bezierCurveTo(-18,-20,12,-22,25,-5);ctx.quadraticCurveTo(28,0,25,5);
@@ -305,6 +308,36 @@
   function nearBush(x,y){return bushes.some(b=>Math.hypot(x-b.x,y-b.y)<b.r*.75)}
   function blocked(x,y,r){for(const q of walls){const cx=clamp(x,q.x,q.x+q.w),cy=clamp(y,q.y,q.y+q.h);if(Math.hypot(x-cx,y-cy)<r)return true}return false}
   function particlesAt(x,y,color,n=9){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),sp=rand(30,170);particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.25,.65),max:.65,color,r:rand(2,5)})}}
+  function renderMonsterEnemy(b){
+    if(b.dead)return;
+    const now=performance.now(), boss=b.boss;
+    const bodyScale=(b.r/24)*(boss?1.55:.82+(b.schoolSeed%1)*.30);
+    const pulse=1+Math.sin(now*.004+b.schoolSeed)*.025;
+    ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle||0);ctx.scale(bodyScale*pulse,bodyScale);
+    // Shader ligero: halo y bordes luminosos simulados con composición 2D.
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=boss?.14:.08;
+    ctx.fillStyle=b.color||'#ff668d';ctx.beginPath();ctx.arc(0,0,boss?31:23,0,Math.PI*2);ctx.fill();
+    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    ctx.fillStyle='#142333';ctx.beginPath();ctx.ellipse(-5,14,20,7,0,0,Math.PI*2);ctx.fill();
+    // Silueta irregular y cola segmentada; no usa shaders ni texturas pesadas.
+    const twitch=Math.sin(now*.006+b.schoolSeed)*3;
+    ctx.fillStyle=b.accent||'#ffc2c7';ctx.beginPath();ctx.moveTo(-16,-7);
+    ctx.quadraticCurveTo(-25,-17+twitch,-35,-22+twitch*.6);ctx.quadraticCurveTo(-30,-3,-37,12+twitch);
+    ctx.quadraticCurveTo(-25,8,-17,4);ctx.closePath();ctx.fill();
+    ctx.fillStyle=b.color||'#ff668d';ctx.beginPath();ctx.moveTo(-19,-3);
+    ctx.bezierCurveTo(-14,-21,12,-18+(twitch*.12),20,-7);ctx.lineTo(25,1);
+    ctx.bezierCurveTo(16,20,-15,20,-20,6);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=boss?'#ffb3c1':'#ffe1d5';ctx.globalAlpha=.65;ctx.lineWidth=boss?2.2:1.2;
+    ctx.beginPath();ctx.moveTo(8,-12);ctx.lineTo(12,-20);ctx.moveTo(-4,-16);ctx.lineTo(-7,-24);
+    ctx.moveTo(0,15);ctx.lineTo(-3,21);ctx.stroke();ctx.globalAlpha=1;
+    ctx.fillStyle='#ffe1d5';ctx.beginPath();ctx.arc(11,-5,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#301820';ctx.beginPath();ctx.arc(13,-5,2.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff5e8';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(19+i*3,-1);ctx.lineTo(23+i*3,3);ctx.lineTo(18+i*3,4);ctx.closePath();ctx.fill()}
+    if(boss){ctx.strokeStyle='#ff668d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.stroke()}
+    ctx.restore();
+    box(b.x-b.r*.96,b.y-b.r*.76-(boss?10:5),b.r*1.92,6,'#522e3d',3);
+    box(b.x-b.r*.96,b.y-b.r*.76-(boss?10:5),b.r*1.92*Math.max(b.hp,0)/b.maxHp,6,b.team==='ally'?'#65e1dc':'#ff7781',3);
+  }
   function shoot(){if(player.fireCD>0||player.ammo<=0)return;if(player.ammo<=0){toast('Sin munición · recoge paquetes amarillos');return}player.ammo--;player.fireCD=.24;musicEvent('shot');
     let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
     let ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
@@ -339,7 +372,7 @@
     foods.forEach(f=>{ctx.save();ctx.translate(f.x,f.y+Math.sin(performance.now()*.004+f.phase)*4);ctx.shadowBlur=12;ctx.shadowColor=f.color;ctx.fillStyle=f.color;ctx.beginPath();if(f.type==='fish'){ctx.ellipse(0,0,12,7,0,0,7);ctx.moveTo(-10,0);ctx.lineTo(-17,-6);ctx.lineTo(-17,6);ctx.closePath()}else if(f.type==='kelp'){ctx.ellipse(0,0,5,14,.3,0,7);ctx.ellipse(7,-2,4,11,-.5,0,7)}else if(f.type==='plankton'){ctx.arc(0,0,7,0,7);ctx.arc(-7,-5,3,0,7);ctx.arc(8,3,3,0,7)}else{for(let i=0;i<5;i++){let a=i*Math.PI*2/5;ctx.lineTo(Math.cos(a)*(i%2?6:13),Math.sin(a)*(i%2?6:13))}ctx.closePath()}ctx.fill();ctx.restore()});
     loot.forEach(l=>{ctx.save();ctx.translate(l.x,l.y);ctx.rotate(performance.now()*.001);ctx.shadowBlur=12;ctx.shadowColor=l.type==='ammo'?'#f1cf70':l.type==='health'?'#ff91ad':'#c5f36b';ctx.fillStyle=l.type==='ammo'?'#f1cf70':l.type==='health'?'#ff91ad':'#c5f36b';ctx.beginPath();if(l.type==='ammo'){ctx.rect(-8,-8,16,16)}else if(l.type==='health'){ctx.moveTo(0,-11);ctx.lineTo(4,-11);ctx.lineTo(4,-4);ctx.lineTo(11,-4);ctx.lineTo(11,4);ctx.lineTo(4,4);ctx.lineTo(4,11);ctx.lineTo(-4,11);ctx.lineTo(-4,4);ctx.lineTo(-11,4);ctx.lineTo(-11,-4);ctx.lineTo(-4,-4);ctx.lineTo(-4,-11);ctx.closePath()}else{ctx.moveTo(0,-11);ctx.lineTo(9,0);ctx.lineTo(0,11);ctx.lineTo(-9,0)}ctx.closePath();ctx.fill();ctx.restore()});
     shots.forEach(s=>{ctx.fillStyle=s.owner==='hero'?'#d9fb83':'#ff8290';ctx.shadowBlur=9;ctx.shadowColor=ctx.fillStyle;ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.fill();ctx.shadowBlur=0});
-    bots.forEach(b=>{if(b.dead)return;ctx.fillStyle='#142333';ctx.beginPath();ctx.ellipse(b.x,b.y+15,24,10,0,0,7);ctx.fill();ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.fillStyle='#ffe1d5';ctx.beginPath();ctx.arc(b.x+6,b.y-4,4,0,7);ctx.fill();ctx.fillStyle='#182437';ctx.beginPath();ctx.arc(b.x+7,b.y-4,2,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x+14,b.y);ctx.lineTo(b.x+27,b.y);ctx.stroke();box(b.x-23,b.y-31,46,6,'#522e3d',3);box(b.x-23,b.y-31,46*Math.max(b.hp,0)/b.maxHp,6,b.team==='ally'?'#65e1dc':'#ff7781',3);if(b.team==='ally')text('ALIADO',b.x,b.y-43,8,'#9af2ec',800,'center')});
+    bots.forEach(b=>{if(b.dead)return;if(b.team==='enemy'||b.team!=='ally')renderMonsterEnemy(b);else{ctx.fillStyle='#142333';ctx.beginPath();ctx.ellipse(b.x,b.y+15,24,10,0,0,7);ctx.fill();ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();box(b.x-23,b.y-31,46,6,'#522e3d',3);box(b.x-23,b.y-31,46*Math.max(b.hp,0)/b.maxHp,6,'#65e1dc',3);text('ALIADO',b.x,b.y-43,8,'#9af2ec',800,'center')}});
     particles.forEach(p=>{ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()});ctx.globalAlpha=1;
     if(player.invuln<=0||Math.floor(performance.now()/90)%2===0){const equipped=getEquippedFish();equipped?renderFish(player.x,player.y,1+player.growthLevel*.12,player.angle,equipped.fish,true):shark(player.x,player.y,1+player.growthLevel*.12,player.angle,Math.min(3,save.level+player.growthLevel));}
     for(const p of remotePlayers){if(!p||p.hp<=0)continue;const variant=(gachaTable||[]).flatMap(r=>r.fish||[]).find(f=>f.id===p.fish);if(variant)renderFish(p.x,p.y,1,p.angle||0,variant,true);else shark(p.x,p.y,1,p.angle||0,2);}
