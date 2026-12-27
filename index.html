@@ -192,6 +192,15 @@
       .room-panel{padding:3px}.room-panel input,.room-panel button,.auto-toggle{height:25px}.room-panel input{width:64px;font-size:10px}.room-panel button,.auto-toggle{font-size:8px}
     }
     @media(max-aspect-ratio:4/5){.skins{width:112px;height:46px;font-size:15px}#play{width:min(42vw,172px);height:54px;font-size:19px}.mission-bar{width:min(42vw,162px);height:40px}.room-settings{width:min(250px,82vw)}}
+    /* Mantén los controles de sala compactos en una esquina, sin tapar el pez. */
+    .room-settings-clean{left:auto;right:max(12px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:min(230px,calc(100vw - 24px));gap:6px;padding:9px}
+    .room-settings-clean .room-create,.room-settings-clean .room-code button{height:36px;font-size:10px}
+    .room-settings-clean .room-code{grid-template-columns:minmax(0,1fr) 76px;gap:6px}
+    .room-settings-clean .room-code input{height:36px;font-size:12px}
+    @media(min-width:701px) and (min-aspect-ratio:4/5){.room-settings-clean{width:min(250px,25vw)}}
+    @media(max-width:700px){.room-settings-clean{right:max(8px,env(safe-area-inset-right));width:min(220px,calc(100vw - 20px));padding:8px}}
+    @media(max-aspect-ratio:4/5){.room-settings-clean{right:max(8px,env(safe-area-inset-right));width:min(210px,calc(100vw - 20px))}}
+    @media(max-width:700px) and (orientation:landscape){.room-settings-clean{width:min(220px,35vw)}}
     @media(prefers-reduced-motion:reduce){.hero-fish,.loading-mark,.loading-track i{animation:none}}
   </style>
 </head>
