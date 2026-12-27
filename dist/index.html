@@ -113,7 +113,7 @@ function px(x){return Math.round(x)}
 function drawCharacter(p,i){
  ctx.save();ctx.translate(px(p.x+p.w/2),px(p.y));ctx.scale(p.face,1);ctx.translate(-px(p.w/2),0);
  ctx.fillStyle=COLORS.ink;ctx.fillRect(4,0,22,4);ctx.fillRect(0,4,30,12);
- ctx.fillStyle=p.color;ctx.fillRect(4,5,22,15);ctx.fillRect(0,20,30,19);ctx.fillStyle=p.accent;ctx.fillRect(5,39,7,7);ctx.fillRect(18,39,7,7);
+ ctx.fillStyle=p.color;ctx.fillRect(4,5,22,15);ctx.fillRect(0,20,30,19);ctx.fillStyle='rgba(7,8,18,.28)';ctx.fillRect(-4,43,38,6);ctx.fillStyle=p.accent;ctx.fillRect(5,39,7,7);ctx.fillRect(18,39,7,7);
  ctx.fillStyle='#f7f4e8';ctx.fillRect(19,9,7,5);ctx.fillStyle=COLORS.ink;ctx.fillRect(23,10,3,3);
  ctx.fillStyle=p.color;if(p.attack>0){ctx.fillRect(27,p.attack>.18?10:18,28,8);ctx.fillRect(48,p.attack>.18?7:20,8,13)}
  ctx.restore();
@@ -121,12 +121,12 @@ function drawCharacter(p,i){
 function draw(){
  const vw=innerWidth,vh=innerHeight;const viewW=vw/scale,viewH=vh/scale;const ox=Math.floor((vw-viewW*scale)/2/DPR),oy=Math.floor((vh-viewH*scale)/2/DPR);
  ctx.setTransform(DPR*scale,0,0,DPR*scale,ox*DPR,oy*DPR);ctx.imageSmoothingEnabled=false;
- ctx.fillStyle=COLORS.sky;ctx.fillRect(0,0,960,540);
- ctx.fillStyle=COLORS.sun;ctx.fillRect(96,82,72,72);ctx.fillRect(88,90,88,56);ctx.fillStyle='#f5b642';ctx.fillRect(112,98,40,40);
+ ctx.fillStyle=COLORS.sky;ctx.fillRect(0,0,960,540);ctx.fillStyle='rgba(255,255,255,.035)';for(let y=0;y<540;y+=18){ctx.fillRect(0,y,960,1)}
+ ctx.fillStyle='#ffd166';ctx.fillRect(96,82,72,72);ctx.fillStyle='#ffe39a';ctx.fillRect(112,98,40,40);ctx.fillStyle='#fff7bd';ctx.fillRect(112,98,18,18);
  ctx.fillStyle=COLORS.hill;ctx.beginPath();ctx.moveTo(0,424);ctx.lineTo(0,338);ctx.lineTo(86,268);ctx.lineTo(174,350);ctx.lineTo(258,288);ctx.lineTo(350,424);ctx.fill();
  ctx.fillStyle=COLORS.hill2;ctx.beginPath();ctx.moveTo(960,424);ctx.lineTo(960,326);ctx.lineTo(860,252);ctx.lineTo(770,338);ctx.lineTo(680,286);ctx.lineTo(610,424);ctx.fill();
- ctx.fillStyle=COLORS.ground;ctx.fillRect(0,424,960,116);ctx.fillStyle=COLORS.groundTop;ctx.fillRect(0,424,960,10);ctx.fillStyle='#26243d';for(let y=434;y<540;y+=24)for(let x=(y/24%2)*24;x<960;x+=48){ctx.fillRect(x,y,24,12)}
- ctx.fillStyle=COLORS.ink;arena.platforms.forEach(s=>{ctx.fillRect(s.x,s.y,s.w,s.h);ctx.fillStyle='#8c6287';ctx.fillRect(s.x,s.y,s.w,5);ctx.fillStyle=COLORS.ink});
+ ctx.fillStyle='#3f4f62';ctx.fillRect(0,424,960,116);ctx.fillStyle='#69b86b';ctx.fillRect(0,424,960,12);ctx.fillStyle='#7dca78';for(let x=0;x<960;x+=24){ctx.fillRect(x,424,18,12)}ctx.fillStyle='#4d7d53';for(let y=436;y<540;y+=24)for(let x=(y/24%2)*12;x<960;x+=24){ctx.fillRect(x,y,24,24);ctx.fillStyle='#415f49';ctx.fillRect(x+18,y,6,24);ctx.fillStyle='#4d7d53'}
+ ctx.fillStyle='rgba(10,10,22,.22)';arena.platforms.forEach(s=>{ctx.fillRect(s.x+8,s.y+12,s.w,10)});ctx.fillStyle='#6a5a46';arena.platforms.forEach(s=>{ctx.fillRect(s.x,s.y,s.w,s.h);ctx.fillStyle='#87b66a';ctx.fillRect(s.x,s.y,s.w,5);ctx.fillStyle='#574839';for(let x=s.x+12;x<s.x+s.w;x+=24){ctx.fillRect(x,s.y+7,3,11)}ctx.fillStyle='#6a5a46'});
  drawCharacter(players[0],0);drawCharacter(players[1],1);
  if(flash){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(0,0,960,540)}
  // letterbox guard
