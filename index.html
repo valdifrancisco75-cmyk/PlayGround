@@ -354,19 +354,37 @@ function closeLeaveConfirm(){
   leaveConfirm.setAttribute('aria-hidden','true');
   playing=leaveWasPlaying;
 }
+let loadingTransitionTimer=null;
+function showLoading(message, detail, onComplete){
+  const screen=document.getElementById('loading-screen');
+  if(!screen)return onComplete?.();
+  if(loadingTransitionTimer){clearTimeout(loadingTransitionTimer);loadingTransitionTimer=null}
+  const heading=screen.querySelector('h2');
+  const copy=screen.querySelector('.loading-copy p');
+  if(heading)heading.textContent=message;
+  if(copy)copy.textContent=detail;
+  screen.classList.remove('ready');
+  loadingTransitionTimer=setTimeout(()=>{
+    loadingTransitionTimer=null;
+    screen.classList.add('ready');
+    onComplete?.();
+  },5000);
+}
 function leaveToMenu(){
-  if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'leave'}));
-  roomCode=null;roomPlayerId=null;roomAction=null;
-  clearRemotePlayers();leaveRoomButton.style.display='none';updateRoomDisplay();setRoomStatus('Modo local disponible');
-  if(roomSocket){const socket=roomSocket;roomSocket=null;socket.close()}
-  leaveConfirm.classList.remove('show');leaveConfirm.setAttribute('aria-hidden','true');
-  playing=false;abilityPending=false;
-  document.getElementById('abilityModal').classList.remove('show');document.getElementById('abilityModal').setAttribute('aria-hidden','true');
-  document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';
-  document.getElementById('abilitiesHud').classList.remove('show');
-  document.getElementById('menu').style.display='block';document.getElementById('audioDock').classList.add('menu-open');
-  if(document.pointerLockElement)document.exitPointerLock?.();
-  GameAudio.setMode('menu');
+  showLoading('VOLVIENDO AL MENÚ','Preparando el menú principal…',()=>{
+    if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'leave'}));
+    roomCode=null;roomPlayerId=null;roomAction=null;
+    clearRemotePlayers();leaveRoomButton.style.display='none';updateRoomDisplay();setRoomStatus('Modo local disponible');
+    if(roomSocket){const socket=roomSocket;roomSocket=null;socket.close()}
+    leaveConfirm.classList.remove('show');leaveConfirm.setAttribute('aria-hidden','true');
+    playing=false;abilityPending=false;
+    document.getElementById('abilityModal').classList.remove('show');document.getElementById('abilityModal').setAttribute('aria-hidden','true');
+    document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';
+    document.getElementById('abilitiesHud').classList.remove('show');
+    document.getElementById('menu').style.display='block';document.getElementById('audioDock').classList.add('menu-open');
+    if(document.pointerLockElement)document.exitPointerLock?.();
+    GameAudio.setMode('menu');
+  });
 }
 leaveRoomButton.addEventListener('click',openLeaveConfirm);
 document.getElementById('pauseBtn').addEventListener('click',openLeaveConfirm);
@@ -390,9 +408,11 @@ function burst(pos,color){for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.
 function damagePlayer(e){if(guardCharges>0){guardCharges--;renderAbilities();GameAudio.sfx('shield');burst(player.position,0x55ddff);const away=e.group.position.clone().sub(player.position);away.y=0;if(away.lengthSq())away.normalize();e.group.position.add(away.multiplyScalar(3));return}lives--;updateLives();GameAudio.sfx('hurt');burst(player.position,0xff4e73);if(lives<=0)endGame(false);else{player.position.set(0,.35,3);e.group.position.set(12*Math.cos(Math.random()*6),.35,12*Math.sin(Math.random()*6))}}
 function endGame(win){playing=false;GameAudio.sfx(win?'victory':'defeat');GameAudio.setMode('menu');document.getElementById('result').style.display='grid';document.getElementById('resultTitle').textContent=win?'¡VICTORIA!':'DERROTADO';document.getElementById('finalWave').textContent=wave;document.getElementById('finalKills').textContent=kills}
 function start(){
-  document.getElementById('menu').style.display='none';document.getElementById('audioDock').classList.remove('menu-open');document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';
-  for(const p of projectiles)scene.remove(p.mesh);projectiles=[];for(const p of particles)scene.remove(p.mesh);particles=[];
-  wave=1;lives=3;kills=0;updateLives();playing=true;GameAudio.startBattle();GameAudio.sfx('wave');makePlayer();spawnWave();
+  showLoading('PREPARANDO EL OCÉANO','Sincronizando peces, oleadas y sonido…',()=>{
+    document.getElementById('menu').style.display='none';document.getElementById('audioDock').classList.remove('menu-open');document.getElementById('result').style.display='none';document.getElementById('bossbar').style.display='none';
+    for(const p of projectiles)scene.remove(p.mesh);projectiles=[];for(const p of particles)scene.remove(p.mesh);particles=[];
+    wave=1;lives=3;kills=0;updateLives();playing=true;GameAudio.startBattle();GameAudio.sfx('wave');makePlayer();spawnWave();
+  });
 }
 /* ===== BSO épica original (Web Audio, libre de derechos) + efectos de sonido ===== */
 const GameAudio=(()=>{
@@ -727,12 +747,12 @@ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.add(
  for(const remote of remotePlayers.values()){remote.group.userData.tail.rotation.y=Math.sin(t*10)*.4;remote.group.position.y=.35+Math.sin(t*4)*.04}camera.position.x+=((player?.position.x||0)-camera.position.x)*.04;camera.position.z+=(15+(player?.position.z||0)*.18-camera.position.z)*.04;camera.lookAt(player?.position.x||0,0,player?.position.z||0);
  renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-const hideLoading=()=>document.getElementById('loading-screen')?.classList.add('ready');
-requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(hideLoading,5000)));
-</script>
-<script>
-window.addEventListener('load',()=>setTimeout(()=>document.getElementById('loading-screen')?.classList.add('ready'),5000));
-setTimeout(()=>document.getElementById('loading-screen')?.classList.add('ready'),5000);
+requestAnimationFrame(()=>{
+  loadingTransitionTimer=setTimeout(()=>{
+    loadingTransitionTimer=null;
+    document.getElementById('loading-screen')?.classList.add('ready');
+  },5000);
+});
 </script>
 </body>
 </html>
