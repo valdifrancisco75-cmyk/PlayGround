@@ -28,7 +28,7 @@
     <div id="enemyHud">RIVAL 0%</div><div id="powerHud" style="position:absolute;right:12px;top:30px;color:#FFF27A;font-size:10px;text-shadow:2px 2px #241B3A">ULT LISTA</div>
     <div id="energyHud"><div id="energyFill"></div></div>
     <div id="hud"><div id="cooldown"></div></div>
-    <div id="skillMenu" aria-label="Menú de habilidades"><button class="skillBtn" data-key="KeyZ" aria-label="Golpear">👊<span>GOLPE Z</span></button><button class="skillBtn" data-key="KeyX" aria-label="Esquivar">💨<span>DASH X</span></button><button class="skillBtn" data-key="KeyC" aria-label="Cargar energía">⚡<span>CARGAR C</span></button><button class="skillBtn" data-key="KeyV" aria-label="Rayo">☄<span>RAYO V</span></button><button class="skillBtn" data-key="KeyR" aria-label="Ráfaga">🔆<span>RÁFAGA R</span></button><button class="skillBtn" data-key="KeyG" aria-label="Esfera de energía">🪐<span>ESFERA G</span></button></div>
+    <div id="skillMenu" aria-label="Menú de habilidades"><button class="skillBtn" data-key="KeyZ" aria-label="Golpear">👊<span>GOLPE Z</span></button><button class="skillBtn" data-key="KeyX" aria-label="Esquivar">💨<span>DASH X</span></button><button class="skillBtn" data-key="KeyC" aria-label="Cargar energía">⚡<span>CARGAR C</span></button><button class="skillBtn" data-key="KeyV" aria-label="Kamehameha continuo">☄<span>KAMEHAMEHA V</span></button><button class="skillBtn" data-key="KeyR" aria-label="Ráfaga">🔆<span>RÁFAGA R</span></button><button class="skillBtn" data-key="KeyG" aria-label="Esfera de energía">🪐<span>ESFERA G</span></button></div>
     <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft" aria-label="Izquierda">◀</div><div class="btn" data-key="ArrowRight" aria-label="Derecha">▶</div></div><div class="cluster actionCluster"><div class="btn" data-key="ArrowUp" aria-label="Saltar">▲</div><div class="btn" data-key="KeyT" aria-label="Transformar">↗</div></div></div><div class="gamepadHint">MANDO: ←→ mover · A saltar · X golpe · Y rayo · LB transformar</div>
     </div>
   </div>
@@ -163,7 +163,8 @@ function update(dt){
     player.vx*=.82;player.genkiCharge=Math.min(100,(player.genkiCharge||0)+1.1*dt);
     if(!keys.KeyG&&!keys.Genki){
       const power=25+player.genkiCharge*1.7;
-      blasts.push({x:player.x+player.w/2,y:player.y-4,vx:0,vy:-.1,life:75,power,facing:1,hit:false,kind:'genki',size:10+player.genkiCharge*.12,charge:player.genkiCharge});
+      const facing=player.facing;
+      blasts.push({x:facing>0?player.x+player.w:player.x-18,y:player.y+player.h/2-18,vx:facing*(4.2+player.genkiCharge*.025),vy:0,life:150,power,facing,hit:false,kind:'genki',size:22+player.genkiCharge*.2,charge:player.genkiCharge});
       player.genki=0;player.genkiCooldown=260;
     }
   }
@@ -171,27 +172,34 @@ function update(dt){
     player.charge=player.ultimate/180*100;
     player.vx*=.82;player.vy*=.82;
     player.shake=10;
-    if(Math.floor(player.ultimate)%3===0){
-      const originX=player.facing>0?player.x+22:player.x-20;
-      particles.push({x:originX,y:player.y+13,vx:player.facing*(8+Math.random()*5),vy:(Math.random()-0.5)*4,life:18,size:2+Math.random()*3,c:'#FFFFFF'});
-      if(Math.random()<.45)particles.push({x:originX,y:player.y+13,vx:player.facing*(3+Math.random()*8),vy:(Math.random()-0.5)*7,life:25,size:1+Math.random()*4,c:Math.random()<.5?'#55D9FF':'#F7FEA7'});
+    const beamY=player.y+13;
+    const beamStart=player.facing>0?player.x+20:0;
+    const beamEnd=player.facing>0?WORLD_W:player.x+2;
+    const beamTop=beamY-31,beamBottom=beamY+31;
+    if(Math.floor(player.ultimate)%2===0){
+      const originX=player.facing>0?player.x+22:player.x-8;
+      particles.push({x:originX,y:beamY+(Math.random()-.5)*28,vx:player.facing*(8+Math.random()*7),vy:(Math.random()-.5)*5,life:18,size:2+Math.random()*4,c:'#FFFFFF'});
+      if(Math.random()<.55)particles.push({x:originX,y:beamY+(Math.random()-.5)*38,vx:player.facing*(4+Math.random()*12),vy:(Math.random()-.5)*8,life:24,size:2+Math.random()*5,c:Math.random()<.5?'#55D9FF':'#F7FEA7'});
     }
-    if(Math.random()<.18)shockwaves.push({x:player.facing>0?player.x+24:player.x-6,y:player.y+11,r:2,life:12,facing:player.facing});
-    const beamX=player.facing>0?player.x+20:player.x-48;
-    const beamY=player.y+9;
-    if(enemy.x+enemy.w>beamX&&enemy.x<beamX+48&&enemy.y+enemy.h>beamY-10&&enemy.y<beamY+24){
+    if(Math.random()<.32)shockwaves.push({x:player.facing>0?player.x+24:player.x-5,y:beamY,r:3,life:16,facing:player.facing});
+    if(enemy.x+enemy.w>beamStart&&enemy.x<beamEnd&&enemy.y+enemy.h>beamTop&&enemy.y<beamBottom){
       enemy.ultimateHit+=dt;
-      enemy.damage+=.7*dt;
-      enemy.vx=player.facing*(8+enemy.damage*.09);enemy.vy=-2.2-Math.min(3,enemy.damage*.025);enemy.flash=3;enemy.hitLag=5;
-      if(enemy.ultimateHit>=8){enemy.ultimateHit=0;player.shake=14;}
+      enemy.damage+=1.15*dt*(player.transformed?1.35:1);
+      enemy.flash=3;enemy.hitLag=4;
+      if(enemy.ultimateHit>=6){
+        enemy.ultimateHit=0;
+        enemy.vx=player.facing*(7+enemy.damage*.07);
+        enemy.vy=-2.8-Math.min(3,enemy.damage*.025);
+        player.shake=14;
+      }
     }else enemy.ultimateHit=0;
-  }else player.charge=0;
+  }else{player.charge=0;enemy.ultimateHit=0;}
   if(player.shake>0)player.shake--;
 
   const energyKey=(keys.KeyC||keys.Energy)&&player.ultimate<=0;
   if(energyKey){player.charging=true;player.charge=Math.min(100,player.charge+1.25*dt)}
   else if(player.charging){
-    if(player.charge>=20)blasts.push({x:player.facing>0?player.x+18:player.x-18,y:player.y+8,vx:player.facing*(7+player.charge*0.035),life:55,power:player.charge,facing:player.facing,hit:false});
+    if(player.charge>=20)blasts.push({x:player.facing>0?player.x+18:player.x-18,y:player.y+8,vx:player.facing*(6.5+player.charge*0.055),life:80,power:player.charge,facing:player.facing,hit:false,kind:'charged',size:9+player.charge*.18});
     player.charging=false;player.charge=0;
   }
   if((keys.KeyZ||keys.Attack)&&!keys.attackPressed&&player.hitLag<=0&&player.dashTime<=0&&player.ultimate<=0){
@@ -259,16 +267,16 @@ function update(dt){
   for(let i=blasts.length-1;i>=0;i--){
     const b=blasts[i];
     if(b.kind==='genki'){
-      b.vx=b.facing*(3.5+Math.min(3,b.charge*.025));
+      b.vx=b.facing*(4.2+Math.min(2.5,b.charge*.025));
     }
     b.x+=b.vx*dt;b.y+=(b.vy||0)*dt;b.life-=dt;
     const size=b.size||12;
     if(b.x>-size&&b.x<WORLD_W+size&&b.y+size>enemy.y&&b.y<enemy.y+enemy.h&&b.x+size>enemy.x&&b.x<enemy.x+enemy.w&&!b.hit){
       b.hit=true;
       const multiplier=player.transformed?1.65:1;
-      const damage=(b.kind==='genki'?b.power*.18:b.kind==='burst'?b.power*.11:5+b.power*.12)*multiplier;
+      const damage=(b.kind==='genki'?b.power*.18:b.kind==='burst'?b.power*.11:b.kind==='charged'?8+b.power*.25:5+b.power*.12)*multiplier;
       enemy.damage+=damage;
-      enemy.vx=(b.facing||player.facing)*(3.5+enemy.damage*.07+b.power*.025);enemy.vy=-4.4-enemy.damage*.032-b.power*.022;enemy.flash=16;enemy.hitLag=b.kind==='genki'?14:10;b.life=b.kind==='genki'?45:20;player.hitLag=b.kind==='genki'?0:3;
+      enemy.vx=(b.facing||player.facing)*(3.5+enemy.damage*.07+b.power*.025);enemy.vy=-4.4-enemy.damage*.032-b.power*.022;enemy.flash=16;enemy.hitLag=b.kind==='genki'?14:10;b.life=b.kind==='genki'?45:20;player.hitLag=b.kind==='genki'||b.kind==='charged'?0:3;
     }
     if(b.life<=0||b.x<-40||b.x>WORLD_W+40||b.y<-40||b.y>WORLD_H+40)blasts.splice(i,1);
   }
@@ -401,9 +409,9 @@ function drawBlasts(){
       rect(cx-s/2,cy-s/2,s,s,'#55D9FF');rect(cx-s/3,cy-s/3,s*2/3,s*2/3,'#DDFE9A');rect(cx-s/5,cy-s/5,s*2/5,s*2/5,'#FFFFFF');
       rect(cx-(b.facing>0?s/2:-s/2)-10,cy-s/5,10,s*2/5,'#55D9FF');
     }else{
-      const w=b.kind==='burst'?9:13,tail=b.facing>0?-8:8;
-      ctx.globalAlpha=.30;rect(x+tail,y-2,18,9,'#55D9FF');ctx.globalAlpha=.65;rect(x+tail/2,y-1,14,7,'#A9F8FF');ctx.globalAlpha=1;
-      rect(x,y,w,b.kind==='burst'?6:9,'#F7FEA7');rect(x+(b.facing>0?3:-5),y+2,w+4,5,'#55D9FF');rect(x+(b.facing>0?6:-3),y+3,Math.max(5,w-3),3,'#FFFFFF');
+      const charged=b.kind==='charged',w=charged?Math.max(14,(b.size||12)*1.6):b.kind==='burst'?9:13,h=charged?Math.max(10,(b.size||12)*.9):b.kind==='burst'?6:9,tail=b.facing>0?-8:8;
+      ctx.globalAlpha=charged?.38:.30;rect(x+tail,y-h*.65,charged?w+18:18,charged?h*1.3:9,charged?'#55D9FF':'#55D9FF');ctx.globalAlpha=charged?.78:.65;rect(x+tail/2,y-h*.45,charged?w+9:14,charged?h*.9:7,'#A9F8FF');ctx.globalAlpha=1;
+      rect(x,y,w,h,'#F7FEA7');rect(x+(b.facing>0?w*.45:-w*.2),y+h*.22,w*.65,h*.56,'#55D9FF');rect(x+(b.facing>0?w*.7:-w*.05),y+h*.35,w*.38,h*.3,'#FFFFFF');
     }
   }
   for(const b of enemyBlasts){
@@ -424,11 +432,33 @@ function drawEffects(){
 function drawUltimateBeam(){
   if(player.ultimate<=0)return;
   const right=player.facing>0;
-  const x=right?player.x+20:player.x-58,y=player.y+11;
-  const pulse=(player.frame%5)*2;
-  ctx.globalAlpha=.35;rect(right?x:x-8,y-12-pulse/2,66+pulse,24+pulse,'#55D9FF');ctx.globalAlpha=.75;rect(right?x:x-4,y-8-pulse/3,62+pulse,16+pulse,'#A9F8FF');ctx.globalAlpha=1;
-  rect(right?x:x,y-5-pulse/4,58,10+pulse/2,'#F7FEA7');rect(right?x:x,y-2,58,4,'#FFFFFF');
-  rect(right?x+52:x-6,y-10,14,20,'#55D9FF');rect(right?x+56:x-2,y-6,6,12,'#FFFFFF');
+  const origin=right?player.x+20:player.x+2;
+  const x=right?origin:0;
+  const length=right?WORLD_W-origin:origin;
+  const y=player.y+13;
+  const pulse=(player.frame%8)*2;
+  const width=56+pulse;
+  // Rayo continuo de pantalla completa: halo, cuerpo cian y núcleo blanco.
+  ctx.globalAlpha=.22;rect(x,y-width*.78,length,width*1.56,'#35BFFF');
+  ctx.globalAlpha=.42;rect(x,y-width*.53,length,width*1.06,'#55D9FF');
+  ctx.globalAlpha=.78;rect(x,y-width*.31,length,width*.62,'#A9F8FF');
+  ctx.globalAlpha=1;rect(x,y-width*.14,length,width*.28,'#F7FEA7');
+  rect(x,y-5,length,10,'#FFFFFF');
+  // Pulsos de energía viajan a lo largo del chorro y lo hacen vibrar.
+  const drift=(player.frame*13)%(right?length:Math.max(1,length));
+  for(let i=0;i<7;i++){
+    const offset=(drift+i*97)%Math.max(1,length);
+    const streakX=right?x+offset:x+length-offset;
+    const streakW=18+(i%3)*12;
+    ctx.globalAlpha=.48+(i%2)*.2;
+    rect(streakX,y-width*.44+(i%3)*5,streakW,width*.12,'#FFFFFF');
+  }
+  ctx.globalAlpha=.95;
+  // Núcleo de salida con destellos cuadrados y ondas de impacto.
+  rect(origin-(right?2:12),y-38-pulse,14,76+pulse,'#55D9FF');
+  rect(origin-(right?0:8),y-25-pulse/2,10,50+pulse,'#DDFEFF');
+  rect(origin-(right?0:5),y-14,6,28,'#FFFFFF');
+  ctx.globalAlpha=1;
 }
 function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;if(gameActive){update(dt);updateEffects(dt)}drawBackground();const shake=player.shake>0?(Math.sin(now*.9)*player.shake*.22):0;ctx.save();ctx.translate((shake|0)-cameraX,(Math.cos(now*.7)*Math.max(0,player.shake)*.12|0)-cameraY);for(const p of platforms)drawPlatform(p);drawEnvironment();drawEnemy();drawBlasts();drawUltimateBeam();drawPlayer();drawEffects();ctx.restore();
   const charge=1-Math.max(0,player.dashCooldown)/120;
@@ -437,11 +467,11 @@ function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;if(gameActive
   document.getElementById('energyHud').style.display=player.charging?'block':'none';
   document.getElementById('energyFill').style.width=player.charge+'%';
   // Estado visual del menú de habilidades táctil
-  const skillStates={KeyX:player.dashCooldown>0,KeyC:player.charging,KeyV:player.ultimateCooldown>0,KeyR:player.genkiCooldown>0,KeyG:player.burstCooldown>0,KeyT:player.transformCooldown>0};
+  const skillStates={KeyX:player.dashCooldown>0,KeyC:player.charging,KeyV:player.ultimateCooldown>0,KeyR:player.burstCooldown>0,KeyG:player.genkiCooldown>0,KeyT:player.transformCooldown>0};
   for(const b of document.querySelectorAll('.skillBtn')){b.classList.toggle('cooldown',!!skillStates[b.dataset.key])}
   // Indicador visual de recarga definitiva
   const powerHud=document.getElementById('powerHud');
-  if(powerHud){const status=player.transformed?'SUPER':player.ultimate>0?'RAYO MÁXIMO':player.genki>0?'GENKI':player.ultimateCooldown>0?'ULT '+Math.ceil(player.ultimateCooldown/60)+'s':'ULT LISTA';powerHud.textContent=status+' | R:RÁFAGA G:ESFERA T:TRANSFORMAR'}
+  if(powerHud){const status=player.transformed?'SUPER':player.ultimate>0?'KAMEHAMEHA':player.genki>0?'GENKI':player.ultimateCooldown>0?'ULT '+Math.ceil(player.ultimateCooldown/60)+'s':'ULT LISTA';powerHud.textContent=status+' | R:RÁFAGA G:ESFERA T:TRANSFORMAR'}
   requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{if(e.repeat&&['KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key))return;keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyV'].includes(e.code||e.key))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code||e.key]=false;if(['ArrowLeft','ArrowRight','KeyA','KeyD','ArrowUp','KeyW','Space','KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key)){if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code||e.key))player.vx=0;}});
