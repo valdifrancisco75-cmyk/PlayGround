@@ -277,37 +277,66 @@ function drawPlayer(){
   if(attack){const sx=f>0?x+23:x-12,sy=y+9;rect(sx,sy,13,6,player.transformed?'#FFF27A':'#55D9FF');rect(f>0?sx+8:sx-4,sy+2,7,3,'#FFFFFF')}
 }
 function drawEnemy(){
-  const x=enemy.x|0,y=enemy.y|0,f=enemy.vx<-.15?-1:1;
+  const x=enemy.x|0,y=enemy.y|0,f=enemy.facing||1;
   if(enemy.flash>0)enemy.flash--;if(enemy.inv>0)enemy.inv-=1;
-  const skin=enemy.flash>0?'#FFFFFF':'#7EDBFF',hair=enemy.flash>0?'#FFF27A':'#3A2A74';
   const hurt=enemy.hitLag>0;if(hurt)enemy.hitLag-=1;
   const tilt=hurt?-2:0;
+  const skin=enemy.flash>0?'#F5FFF0':'#58B77A';
+  const dark=enemy.flash>0?'#D7DCE8':'#165B48';
+  const purple=enemy.flash>0?'#FFFFFF':'#7B3FB0';
 
-  rect(x+7,y+19+tilt,5,9,'#4A277F');rect(x+12,y+19+tilt,5,9,'#7040A5');
-  rect(x+(hurt?6:7),y+27,7,3,'#241B3A');rect(x+(hurt?13:12),y+27,7,3,'#241B3A');
-  rect(x+5,y+10+tilt,12,10,skin);rect(x+7,y+11+tilt,8,8,'#9CF1FF');
-  rect(x+4,y+10+tilt,3,8,hair);rect(x+17,y+10+tilt,3,8,hair);
-  rect(x+6,y+19+tilt,12,3,'#8D5CF6');rect(x+8,y+12+tilt,7,3,'#FF4F92');
-  rect(hurt?x+1:x+2,y+(hurt?12:11),5,9,skin);rect(hurt?x+17:x+16,y+(hurt?8:12),5,9,skin);
-  rect(x+7,y+3+tilt,10,8,skin);rect(x+5,y+2+tilt,13,3,hair);rect(x+6,y,3,5,hair);rect(x+10,y-2+tilt,3,5,hair);rect(x+14,y,4,5,hair);rect(x+17,y+3+tilt,3,4,hair);
-  rect(f>0?x+14:x+8,y+6+tilt,3,2,'#241B3A');rect(f>0?x+15:x+7,y+5+tilt,2,2,'#FFFFFF');
-  rect(x+8,y+9+tilt,7,2,'#B85C8A');
+  // Aura energética del androide
+  const pulse=enemy.frame?Math.floor(enemy.frame/5)%3:0;
+  if(enemy.action==='blast'||enemy.block>0){ctx.globalAlpha=.30;rect(x-5-pulse,y-4-pulse,34+pulse*2,38+pulse*2,'#B267FF');ctx.globalAlpha=1}
+
+  // Piernas negras con segmentos verdes
+  rect(x+5,y+27,8,3,'#1B2335');rect(x+15,y+27,8,3,'#1B2335');
+  rect(x+6,y+20+tilt,6,8,dark);rect(x+16,y+20+tilt,6,8,dark);
+  rect(x+7,y+22+tilt,4,5,'#2C2C42');rect(x+17,y+22+tilt,4,5,'#2C2C42');
+  rect(x+3,y+29,9,2,'#B9B4C7');rect(x+16,y+29,9,2,'#B9B4C7');
+
+  // Cuerpo tipo androide perfecto
+  rect(x+6,y+10+tilt,14,11,dark);rect(x+8,y+11+tilt,10,9,skin);
+  rect(x+8,y+17+tilt,10,3,purple);rect(x+10,y+12+tilt,2,7,'#A8F0AE');rect(x+14,y+12+tilt,2,7,'#A8F0AE');
+  rect(x+5,y+11+tilt,3,8,'#24233A');rect(x+20,y+11+tilt,3,8,'#24233A');
+
+  // Brazos con articulaciones oscuras
+  const attack=enemy.action==='melee';
+  let lx=x+(f>0?1:20),rx=x+(f>0?20:1);
+  if(attack){lx=f>0?x+20:x-2;rx=f>0?x+21:x-3}
+  rect(lx,y+12+tilt,5,8,skin);rect(lx+(f>0?1:-3),y+18+tilt,7,5,dark);
+  rect(rx,y+12+tilt,5,8,skin);rect(rx+(f>0?3:-3),y+18+tilt,7,5,dark);
+
+  // Cabeza ovalada y exoesqueleto verde
+  rect(x+7,y+3+tilt,12,9,skin);rect(x+8,y+4+tilt,10,7,'#73C78B');
+  rect(x+6,y+2+tilt,14,3,dark);rect(x+8,y+0+tilt,10,3,'#20283A');
+  rect(x+5,y+4+tilt,3,6,dark);rect(x+18,y+4+tilt,3,6,dark);
+
+  // Puntos abdominales, ojos agresivos y marcas del androide
+  rect(f>0?x+14:x+9,y+6+tilt,4,2,'#F0F3FF');rect(f>0?x+15:x+9,y+7+tilt,2,2,'#9A6AFF');
+  rect(x+9,y+10+tilt,8,2,'#31544B');rect(x+11,y+11+tilt,4,1,'#D5FFE0');
+  rect(x+9,y+3+tilt,8,2,'#46D89A');rect(x+10,y+1+tilt,2,3,'#D2D3FF');
+
+  if(attack){const sx=f>0?x+24:x-13,sy=y+16;rect(sx,sy,14,5,purple);rect(f>0?sx+9:sx-5,sy+1,7,3,'#EFD9FF')}
 }
 function drawBlasts(){
   for(const b of blasts){
-    const x=b.x|0,y=b.y|0;
+    const x=b.x|0,y=b.y|0,p=Math.floor(performance.now()/45)%4;
     if(b.kind==='genki'){
-      const s=Math.ceil(b.size||18);
-      rect(x-s/2,y-s/2,s,s,'#55D9FF');rect(x-s/4,y-s/4,s/2,s/2,'#F7FEA7');rect(x-s/8,y-s/8,s/4,s/4,'#FFFFFF');
+      const s=Math.ceil(b.size||18),cx=x+s/2,cy=y+s/2;
+      ctx.globalAlpha=.22;rect(cx-s/2-p*2,cy-s/2-p*2,s+p*4,s+p*4,'#55D9FF');ctx.globalAlpha=.42;rect(cx-s/2-p,cy-s/2-p,s+p*2,s+p*2,'#8CF4FF');ctx.globalAlpha=1;
+      rect(cx-s/2,cy-s/2,s,s,'#55D9FF');rect(cx-s/3,cy-s/3,s*2/3,s*2/3,'#DDFE9A');rect(cx-s/5,cy-s/5,s*2/5,s*2/5,'#FFFFFF');
+      rect(cx-(b.facing>0?s/2:-s/2)-10,cy-s/5,10,s*2/5,'#55D9FF');
     }else{
-      const w=b.kind==='burst'?8:12;
-      rect(x,y,w,b.kind==='burst'?5:8,'#F7FEA7');rect(x+(b.facing>0?4:-4),y+2,14,4,'#55D9FF');
-      rect(x+(b.facing>0?8:2),y+4,10,2,'#FFFFFF');
+      const w=b.kind==='burst'?9:13,tail=b.facing>0?-8:8;
+      ctx.globalAlpha=.30;rect(x+tail,y-2,18,9,'#55D9FF');ctx.globalAlpha=.65;rect(x+tail/2,y-1,14,7,'#A9F8FF');ctx.globalAlpha=1;
+      rect(x,y,w,b.kind==='burst'?6:9,'#F7FEA7');rect(x+(b.facing>0?3:-5),y+2,w+4,5,'#55D9FF');rect(x+(b.facing>0?6:-3),y+3,Math.max(5,w-3),3,'#FFFFFF');
     }
   }
   for(const b of enemyBlasts){
-    const x=b.x|0,y=b.y|0;
-    rect(x,y,10,7,'#FF4F92');rect(x+(b.facing>0?3:-5),y+2,12,3,'#B85CF6');rect(x+(b.facing>0?7:1),y+3,5,2,'#FFFFFF');
+    const x=b.x|0,y=b.y|0,p=Math.floor(performance.now()/55)%3;
+    ctx.globalAlpha=.32;rect(x-(b.facing>0?8:-2)-p,y-3-p,18+p*2,13+p*2,'#9E52FF');ctx.globalAlpha=.75;rect(x-(b.facing>0?5:-1),y-1,16,9,'#C678FF');ctx.globalAlpha=1;
+    rect(x,y,11,8,'#7B35B4');rect(x+(b.facing>0?4:-5),y+2,10,4,'#E5A4FF');rect(x+(b.facing>0?7:-2),y+3,5,2,'#FFFFFF');
   }
 }
 let last=performance.now();
@@ -316,16 +345,17 @@ function updateEffects(dt){
   for(let i=shockwaves.length-1;i>=0;i--){const s=shockwaves[i];s.r+=1.8*dt;s.life-=dt;if(s.life<=0)shockwaves.splice(i,1)}
 }
 function drawEffects(){
-  for(const s of shockwaves){ctx.globalAlpha=Math.max(0,s.life/12);ctx.strokeStyle='#FFFFFF';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(s.x,s.y,s.r*1.5,s.r*.55,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
-  for(const p of particles){rect(p.x,p.y,p.size,p.size,p.c)}
+  for(const s of shockwaves){ctx.globalAlpha=Math.max(0,s.life/12);ctx.strokeStyle='#F5FFFF';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(s.x,s.y,s.r*1.7,s.r*.65,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#55D9FF';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(s.x,s.y,s.r*1.2,s.r*.45,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
+  for(const p of particles){ctx.globalAlpha=Math.min(1,p.life/12);rect(p.x,p.y,p.size,p.size,p.c);ctx.globalAlpha=1}
 }
 function drawUltimateBeam(){
   if(player.ultimate<=0)return;
-  const x=player.facing>0?player.x+20:player.x-58,y=player.y+10;
+  const right=player.facing>0;
+  const x=right?player.x+20:player.x-58,y=player.y+11;
   const pulse=(player.frame%5)*2;
-  rect(player.facing>0?x:x+56,y-6-pulse/2,player.facing>0?58:58,12+pulse,'#55D9FF');
-  rect(player.facing>0?x:x+58,y-3-pulse/3,player.facing>0?58:58,6+pulse/2,'#F7FEA7');
-  rect(player.facing>0?x:x+62,y-1,player.facing>0?58:58,2,'#FFFFFF');
+  ctx.globalAlpha=.35;rect(right?x:x-8,y-12-pulse/2,66+pulse,24+pulse,'#55D9FF');ctx.globalAlpha=.75;rect(right?x:x-4,y-8-pulse/3,62+pulse,16+pulse,'#A9F8FF');ctx.globalAlpha=1;
+  rect(right?x:x,y-5-pulse/4,58,10+pulse/2,'#F7FEA7');rect(right?x:x,y-2,58,4,'#FFFFFF');
+  rect(right?x+52:x-6,y-10,14,20,'#55D9FF');rect(right?x+56:x-2,y-6,6,12,'#FFFFFF');
 }
 function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);updateEffects(dt);drawBackground();const shake=player.shake>0?(Math.sin(now*.9)*player.shake*.22):0;ctx.save();ctx.translate(shake|0,(Math.cos(now*.7)*Math.max(0,player.shake)*.12)|0);for(const p of platforms)drawPlatform(p);drawEnemy();drawBlasts();drawUltimateBeam();drawPlayer();drawEffects();ctx.restore();
   const charge=1-Math.max(0,player.dashCooldown)/120;
