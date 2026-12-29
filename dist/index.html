@@ -20,10 +20,10 @@
 <body>
   <div id="game">
     <canvas id="c" width="960" height="540"></canvas>
-    <div id="enemyHud">RIVAL 0%</div>
+    <div id="enemyHud">RIVAL 0%</div><div id="powerHud" style="position:absolute;right:12px;top:30px;color:#FFF27A;font-size:10px;text-shadow:2px 2px #241B3A">ULT LISTA</div>
     <div id="energyHud"><div id="energyFill"></div></div>
     <div id="hud"><div id="cooldown"></div></div>
-    <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn" data-key="KeyZ">Z</div><div class="btn" data-key="KeyX">X</div><div class="btn" data-key="KeyC">C</div><div class="btn" data-key="ArrowUp">▲</div></div></div>
+    <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn" data-key="KeyZ">Z</div><div class="btn" data-key="KeyX">X</div><div class="btn" data-key="KeyC">C</div><div class="btn" data-key="KeyV">V</div><div class="btn" data-key="ArrowUp">▲</div></div></div>
   </div>
 <script>
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
@@ -31,9 +31,11 @@ ctx.imageSmoothingEnabled=false;
 const W=480,H=270;
 canvas.width=W;canvas.height=H;
 let keys={};
-const player={x:64,y:150,w:22,h:30,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,hitLag:0,charge:0,charging:false};
-const enemy={x:260,y:205,w:22,h:30,vx:0,vy:0,onGround:false,damage:0,flash:0,hitLag:0,inv:0};
+const player={x:64,y:150,w:22,h:30,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,hitLag:0,charge:0,charging:false,ultimate:0,ultimateCooldown:0,energyStored:0,shake:0};
+const enemy={x:260,y:205,w:22,h:30,vx:0,vy:0,onGround:false,damage:0,flash:0,hitLag:0,inv:0,ultimateHit:0};
 const blasts=[];
+const particles=[];
+const shockwaves=[];
 // Escala de 16 bits: coordenadas y píxeles están definidos en una rejilla baja.
 const platforms=[{x:0,y:235,w:480,h:35,main:true},{x:75,y:185,w:75,h:12},{x:295,y:165,w:75,h:12}];
 
@@ -69,8 +71,35 @@ function update(dt){
   player.vx=Math.max(-7,Math.min(7,player.vx));
   if(player.dashTime>0){player.vx=player.facing*12.5;player.vy*=.78;player.dashTime-=dt;}
   if(player.dashCooldown>0)player.dashCooldown-=dt;
+  if(player.ultimateCooldown>0)player.ultimateCooldown-=dt;
   if((keys.ShiftLeft||keys.ShiftRight||keys.KeyX)&&player.dashCooldown<=0){player.dashTime=8;player.dashCooldown=120;player.vx=player.facing*12.5;player.vy*=.72;keys.ShiftLeft=keys.ShiftRight=keys.KeyX=false}
-  const energyKey=keys.KeyC||keys.Energy;
+  // Ataque definitivo: rayo masivo continuo activado con V
+  if((keys.KeyV||keys.Ultimate)&&player.ultimateCooldown<=0&&player.ultimate<=0&&!player.charging){
+    player.ultimate=180;player.ultimateCooldown=420;player.vx=0;player.charge=100;
+    keys.KeyV=false;keys.Ultimate=false;
+  }
+  if(player.ultimate>0){
+    player.ultimate-=dt;player.charge=player.ultimate/180*100;
+    player.vx*=.82;player.vy*=.82;
+    player.shake=10;
+    if(Math.floor(player.ultimate)%3===0){
+      const originX=player.facing>0?player.x+22:player.x-20;
+      particles.push({x:originX,y:player.y+13,vx:player.facing*(8+Math.random()*5),vy:(Math.random()-0.5)*4,life:18,size:2+Math.random()*3,c:'#FFFFFF'});
+      if(Math.random()<.45)particles.push({x:originX,y:player.y+13,vx:player.facing*(3+Math.random()*8),vy:(Math.random()-0.5)*7,life:25,size:1+Math.random()*4,c:Math.random()<.5?'#55D9FF':'#F7FEA7'});
+    }
+    if(Math.random()<.18)shockwaves.push({x:player.facing>0?player.x+24:player.x-6,y:player.y+11,r:2,life:12,facing:player.facing});
+    const beamX=player.facing>0?player.x+20:player.x-48;
+    const beamY=player.y+9;
+    if(enemy.x+enemy.w>beamX&&enemy.x<beamX+48&&enemy.y+enemy.h>beamY-10&&enemy.y<beamY+24){
+      enemy.ultimateHit+=dt;
+      enemy.damage+=.7*dt;
+      enemy.vx=player.facing*(8+enemy.damage*.09);enemy.vy=-2.2-Math.min(3,enemy.damage*.025);enemy.flash=3;enemy.hitLag=5;
+      if(enemy.ultimateHit>=8){enemy.ultimateHit=0;player.shake=14;}
+    }else enemy.ultimateHit=0;
+  }else player.charge=0;
+  if(player.shake>0)player.shake--;
+
+  const energyKey=(keys.KeyC||keys.Energy)&&player.ultimate<=0;
   if(energyKey){player.charging=true;player.charge=Math.min(100,player.charge+1.25*dt)}
   else if(player.charging){
     if(player.charge>=20)blasts.push({x:player.facing>0?player.x+18:player.x-18,y:player.y+8,vx:player.facing*(7+player.charge*0.035),life:55,power:player.charge,facing:player.facing,hit:false});
@@ -132,6 +161,7 @@ function drawPlayer(){
   const attack=player.attackTime>0;
   const skin=player.hitLag>0?'#FFF0D2':'#F8A65D', outline='#241B3A';
   if(player.dashTime>0){for(let i=1;i<=3;i++)rect(x-(f*i*7),y+8,18-i*3,3,i===1?'#F7FEA7':'#55D9FF')}
+  if(player.ultimate>0){const aura=(player.frame%8)/2;rect(x-6-aura,y-5-aura,34+aura*2,38+aura*2,'#55D9FF');rect(x-3,y-2,28,34,'#241B3A');}
   if(player.charging){const pulse=Math.floor(player.charge/18),cx=f>0?x+22:x-2,cy=y+15;rect(cx-2-pulse,cy-2-pulse,7+pulse*2,7+pulse*2,'#55D9FF');rect(cx,cy,3,3,'#FFFFFF')}
 
   // Piernas articuladas y pies en el suelo
@@ -190,14 +220,33 @@ function drawBlasts(){
   }
 }
 let last=performance.now();
-function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);drawBackground();for(const p of platforms)drawPlatform(p);drawEnemy();drawBlasts();drawPlayer();
+function updateEffects(dt){
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.12*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
+  for(let i=shockwaves.length-1;i>=0;i--){const s=shockwaves[i];s.r+=1.8*dt;s.life-=dt;if(s.life<=0)shockwaves.splice(i,1)}
+}
+function drawEffects(){
+  for(const s of shockwaves){ctx.globalAlpha=Math.max(0,s.life/12);ctx.strokeStyle='#FFFFFF';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(s.x,s.y,s.r*1.5,s.r*.55,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
+  for(const p of particles){rect(p.x,p.y,p.size,p.size,p.c)}
+}
+function drawUltimateBeam(){
+  if(player.ultimate<=0)return;
+  const x=player.facing>0?player.x+20:player.x-58,y=player.y+10;
+  const pulse=(player.frame%5)*2;
+  rect(player.facing>0?x:x+56,y-6-pulse/2,player.facing>0?58:58,12+pulse,'#55D9FF');
+  rect(player.facing>0?x:x+58,y-3-pulse/3,player.facing>0?58:58,6+pulse/2,'#F7FEA7');
+  rect(player.facing>0?x:x+62,y-1,player.facing>0?58:58,2,'#FFFFFF');
+}
+function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);updateEffects(dt);drawBackground();const shake=player.shake>0?(Math.sin(now*.9)*player.shake*.22):0;ctx.save();ctx.translate(shake|0,(Math.cos(now*.7)*Math.max(0,player.shake)*.12)|0);for(const p of platforms)drawPlatform(p);drawEnemy();drawBlasts();drawUltimateBeam();drawPlayer();drawEffects();ctx.restore();
   const charge=1-Math.max(0,player.dashCooldown)/120;
   document.getElementById('cooldown').style.width=(charge*100)+'%';
   document.getElementById('enemyHud').textContent='RIVAL '+Math.floor(enemy.damage)+'%';
   document.getElementById('energyHud').style.display=player.charging?'block':'none';
   document.getElementById('energyFill').style.width=player.charge+'%';
+  // Indicador visual de recarga definitiva
+  const powerHud=document.getElementById('powerHud');
+  if(powerHud)powerHud.textContent=player.ultimate>0?'RAYO MÁXIMO':(player.ultimateCooldown>0?'ULT '+Math.ceil(player.ultimateCooldown/60)+'s':'ULT LISTA');
   requestAnimationFrame(loop)}
-addEventListener('keydown',e=>{keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code||e.key))e.prevent.preventDefault()});
+addEventListener('keydown',e=>{keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyV'].includes(e.code||e.key))e.prevent.preventDefault()});
 addEventListener('keyup',e=>keys[e.code||e.key]=false);
 for(const b of document.querySelectorAll('.btn')){const k=b.dataset.key;const press=e=>{e.preventDefault();b.classList.add('pressed');keys[k]=true};const release=e=>{e.preventDefault();b.classList.remove('pressed');keys[k]=false};b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('pointerleave',release)}
 requestAnimationFrame(loop);
