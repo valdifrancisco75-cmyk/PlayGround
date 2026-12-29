@@ -241,49 +241,40 @@ function update(dt){
   if(enemy.y>H+80||enemy.x<-40||enemy.x>W+40){enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;enemy.damage=0}
 }
 function drawPlayer(){
-  const x=player.x|0,y=player.y|0,f=player.facing,step=Math.floor(player.frame/7)%2;
+  const x=player.x|0,y=player.y|0,f=player.facing,step=Math.floor(player.frame/6)%2;
   player.frame++;
   const run=Math.abs(player.vx)>1.4&&player.onGround&&player.attackTime<=0;
-  const air=!player.onGround;
-  const fall=player.vy>1&&air;
-  const attack=player.attackTime>0;
-  const skin=player.hitLag>0?'#FFF0D2':'#F8A65D', outline='#241B3A';
-  if(player.dashTime>0){for(let i=1;i<=3;i++)rect(x-(f*i*7),y+8,18-i*3,3,i===1?'#F7FEA7':'#55D9FF')}
-  if(player.ultimate>0){const aura=(player.frame%8)/2;rect(x-6-aura,y-5-aura,34+aura*2,38+aura*2,'#55D9FF');rect(x-3,y-2,28,34,'#241B3A');}
-  if(player.transformed){const aura=(player.frame%10)/2;rect(x-5-aura,y-8-aura,32+aura*2,40+aura*2,'#FFF27A');rect(x-2,y-4,26,36,'#55D9FF')}
-  if(player.genki>0){const pulse=Math.floor((player.genkiCharge||0)/12),cx=x+11,cy=y-10-pulse;rect(cx-pulse,cy-pulse,20+pulse*2,20+pulse*2,'#55D9FF');rect(cx+2-pulse/2,cy+2-pulse/2,16+pulse,16+pulse,'#F7FEA7');rect(cx+6,cy+6,8,8,'#FFFFFF')}
-  if(player.charging){const pulse=Math.floor(player.charge/18),cx=f>0?x+22:x-2,cy=y+15;rect(cx-2-pulse,cy-2-pulse,7+pulse*2,7+pulse*2,'#55D9FF');rect(cx,cy,3,3,'#FFFFFF')}
+  const attack=player.attackTime>0, hair=player.transformed?'#FFF36A':'#F3C95A', outline='#35284A';
+  const skin=player.hitLag>0?'#FFF7E8':'#F7B56F';
 
-  // Piernas articuladas y pies en el suelo
-  let ly1=26,ly2=26;
-  if(run){ly1=step?23:27;ly2=step?27:23}
-  if(attack)ly1=24,ly2=27;
-  if(air){ly1=fall?25:20;ly2=fall?27:23}
-  rect(x+(f>0?7:9),y+ly1,5,4,outline);rect(x+(f>0?12:4),y+ly2,6,4,outline);
-  rect(x+(f>0?8:9),y+18,5,9,'#6E3F71');rect(x+(f>0?12:7),y+18,5,9,'#A22F58');
-  rect(x+(f>0?7:9),y+ly1,6,2,'#FFF27A');rect(x+(f>0?11:5),y+ly2,7,2,'#FFF27A');
+  if(player.transformed||player.ultimate>0){const aura=player.frame%10/2;for(let i=0;i<5;i++){rect(x-10-i*2+aura,y-2+i*5,4,18-i*2,player.transformed?'#FFF27A':'#55D9FF');rect(x+28+i*2-aura,y+i*5,4,18-i*2,player.transformed?'#FFF27A':'#55D9FF')}}
+  if(player.dashTime>0){for(let i=1;i<=4;i++)rect(x-(f*i*8),y+8,24-i*4,4,i%2?'#A8F7FF':'#FFF27A')}
+  if(player.genki>0){const q=Math.floor((player.genkiCharge||0)/10),cx=x+11,cy=y-15-q;ctx.globalAlpha=.35;rect(cx-q*2,cy-q*2,24+q*4,24+q*4,'#55D9FF');ctx.globalAlpha=1;rect(cx-q,cy-q,22+q*2,22+q*2,'#A8F7FF');rect(cx+2,cy+2,16,16,'#FFFFFF')}
+  if(player.charging){const q=Math.floor(player.charge/14),cx=f>0?x+24:x-4,cy=y+13;rect(cx-q,cy-q,10+q*2,10+q*2,'#55D9FF');rect(cx+2,cy+2,6,6,'#FFFFFF')}
 
-  // Torso muscular inclinado según movimiento
-  rect(x+6,y+9,12,11,'#F8A65D');rect(x+8,y+10,8,9,skin);
-  rect(x+4,y+10,3,8,outline);rect(x+17,y+10,3,8,outline);
-  rect(x+7,y+18,10,4,'#7DBFD0');rect(x+9,y+10,2,7,'#FFF0D2');
+  // Sombra y piernas: Goku chibi
+  rect(x+4,y+27,16,3,'#5A7188');rect(x+5,y+20,5,8,'#E9A05A');rect(x+14,y+20,5,8,'#F28A48');
+  rect(x+3,y+26,8,4,'#2444A3');rect(x+15,y+26,8,4,'#2444A3');rect(x+2,y+28,9,3,'#E7C95A');rect(x+15,y+28,9,3,'#E7C95A');
+  rect(x+7,y+17,11,5,'#F6A23A');rect(x+6,y+17,5,5,'#EB6A2F');rect(x+14,y+17,5,5,'#EB6A2F');
 
-  // Brazos dinámicos
-  let ax1=x+2,ay1=y+10,ax2=x+17,ay2=y+10;
-  if(run){ax1=x+(step?1:5);ay1=y+12;ax2=x+(step?16:20);ay2=y+11}
-  if(attack){ax1=x+18;ay1=y+(player.combo===3?7:10);ax2=x+20;ay2=y+(player.combo===2?11:9)}
-  if(air){ax1=x+(f>0?2:17);ay1=y+7;ax2=x+(f>0?17:2);ay2=y+7}
-  if(player.charging){ax1=f>0?x+17:x+1;ay1=y+13;ax2=f>0?x+19:x-1;ay2=y+13}
-  rect(ax1,ay1,5,4,skin);rect(ax1+(f>0?-1:1),ay1+3,4,7,skin);
-  rect(ax2,ay2,5,4,skin);rect(ax2+(f>0?2:-2),ay2+3,4,7,skin);
+  // Torso naranja con chaleco azul
+  rect(x+5,y+10,15,10,'#F58A36');rect(x+7,y+10,11,10,skin);rect(x+5,y+9,4,9,'#244A88');rect(x+17,y+9,4,9,'#244A88');rect(x+8,y+17,9,3,'#17345F');rect(x+10,y+11,5,7,skin);
 
-  // Cabeza, rostro y cabello puntiagudo
-  rect(x+7,y+3,10,8,skin);rect(x+6,y+2,12,3,'#241B3A');
-  rect(f>0?x+14:x+8,y+6,3,2,'#241B3A');rect(f>0?x+15:x+7,y+5,2,2,'#55D9FF');
-  rect(x+5,y+1,3,5,player.transformed?'#FFF27A':'#241B3A');rect(x+8,y-1,4,4,player.transformed?'#FFF27A':'#241B3A');rect(x+12,y-1,4,5,player.transformed?'#FFF27A':'#241B3A');rect(x+16,y+1,3,5,player.transformed?'#FFF27A':'#241B3A');
-  rect(x+8,y+8,7,2,'#E27867');
+  // Brazos y puños, articulados
+  let lx=x+(f>0?2:18),ly=y+11,rx=x+(f>0?18:2),ry=y+11;
+  if(run){lx=x+(step?1:4);rx=x+(step?18:15);ly=y+13;ry=y+10}
+  if(attack){lx=f>0?x+18:x+1;rx=f>0?x+20:x-2;ly=y+10;ry=y+8}
+  if(!player.onGround){lx=x+(f>0?1:18);rx=x+(f>0?18:1);ly=y+7;ry=y+7}
+  rect(lx,ly,5,8,skin);rect(lx+(f>0?-1:1),ly+7,7,5,skin);rect(rx,ry,5,8,skin);rect(rx+(f>0?2:-4),ry+7,7,5,skin);
 
-  if(attack){const sx=f>0?x+23:x-8,sy=y+(player.combo===3?7:11);rect(sx,sy,10,5,player.combo===3?'#FFF27A':'#55D9FF');rect(f>0?sx+8:sx-4,sy+1,5,3,'#FFFFFF')}
+  // Cabeza y rostro
+  rect(x+7,y+3,11,9,skin);rect(x+8,y+5,8,6,'#FFD3A0');rect(x+6,y+3,13,3,outline);rect(f>0?x+14:x+9,y+7,3,2,outline);rect(f>0?x+15:x+8,y+6,2,2,'#55CFC8');rect(x+9,y+10,7,2,'#E87D6B');
+
+  // Pelo animado inspirado en la referencia
+  rect(x+5,y+1,4,5,outline);rect(x+8,y-3,4,7,hair);rect(x+12,y-5,4,8,hair);rect(x+16,y-2,4,6,hair);rect(x+5,y+2,3,7,hair);rect(x+17,y+3,4,5,hair);
+  rect(x+7,y-1,4,3,'#FFE98A');rect(x+11,y-3,3,3,'#FFE98A');
+
+  if(attack){const sx=f>0?x+23:x-12,sy=y+9;rect(sx,sy,13,6,player.transformed?'#FFF27A':'#55D9FF');rect(f>0?sx+8:sx-4,sy+2,7,3,'#FFFFFF')}
 }
 function drawEnemy(){
   const x=enemy.x|0,y=enemy.y|0,f=enemy.vx<-.15?-1:1;
