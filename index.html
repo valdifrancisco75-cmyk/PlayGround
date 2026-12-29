@@ -34,8 +34,9 @@
 <script>
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
-const W=480,H=270;
+const W=480,H=270, WORLD_W=3600, WORLD_H=650;
 canvas.width=W;canvas.height=H;
+let cameraX=0,cameraY=0;
 let keys={};
 const SAVE='celeste_arena_save_v1';
 const fighters=[
@@ -51,7 +52,7 @@ let gameActive=false,victoryPaid=false,gachaBusy=false;
 function saveGame(){localStorage.setItem(SAVE,JSON.stringify(save));updateCoins()}
 function updateCoins(){for(const id of ['menuCoins','shopCoins','collectionCoins']){const el=document.getElementById(id);if(el)el.textContent=save.coins}}
 function showScreen(id){for(const el of document.querySelectorAll('#menu,#shop,#collection,#victory'))el.classList.remove('active');if(id)document.getElementById(id)?.classList.add('active');document.getElementById('hudGroup').classList.toggle('active',id==='game')}
-function startGame(){showScreen('game');gameActive=true;victoryPaid=false;enemy.damage=0;enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;player.x=64;player.y=150;player.vx=player.vy=0;keys={};}
+function startGame(){showScreen('game');gameActive=true;victoryPaid=false;enemy.damage=0;enemy.x=260;enemy.y=205;enemy.vx=enemy.vy=0;player.x=64;player.y=150;player.vx=player.vy=0;cameraX=0;cameraY=0;keys={};}
 function goMenu(){gameActive=false;showScreen('menu');updateCoins()}
 function renderCollection(){const grid=document.getElementById('collectionGrid');grid.innerHTML='';for(const f of fighters){const unlocked=save.unlocked.includes(f.id);const card=document.createElement('button');card.className='card'+(!unlocked?' locked':'')+(save.active===f.id?' selected':'');card.disabled=!unlocked;card.innerHTML=`<div class="portrait ${f.className}"></div><div class="cardName">${f.name}</div><div class="rare">${unlocked?f.rare:'BLOQUEADO'}</div>`;card.onclick=()=>{if(!unlocked)return;save.active=f.id;saveGame();renderCollection()};grid.appendChild(card)}}
 function spinGacha(){if(gachaBusy)return;if(save.coins<1000){document.getElementById('gachaResult').textContent='Necesitas 1000 monedas.';return}save.coins-=1000;saveGame();gachaBusy=true;const r=Math.random()*100;let pool,steps;if(r<48){pool=['goku'];steps=7}else if(r<78){pool=['ss'];steps=10}else if(r<93){pool=['blue'];steps=14}else if(r<99){pool=['ss','blue'];steps=18}else{pool=['ultra'];steps=25}const wheel=document.getElementById('wheel');wheel.style.transform=`rotate(${360*steps+r*3.6}deg)`;setTimeout(()=>{const f=fighters.find(x=>x.id===pool[Math.floor(Math.random()*pool.length)])||fighters[0];const wasNew=!save.unlocked.includes(f.id);if(wasNew)save.unlocked.push(f.id);saveGame();document.getElementById('gachaResult').innerHTML=`<b>${wasNew?'NUEVO':'REPETIDO'}</b><br>${f.name}<br>${f.rare}`;renderCollection();gachaBusy=false},3000)}
@@ -63,8 +64,28 @@ const blasts=[];
 const enemyBlasts=[];
 const particles=[];
 const shockwaves=[];
-// Escala de 16 bits: coordenadas y píxeles están definidos en una rejilla baja.
-const platforms=[{x:0,y:235,w:480,h:35,main:true},{x:75,y:185,w:75,h:12},{x:295,y:165,w:75,h:12}];
+// Arena masiva: terrazas, ruinas elevadas y rutas alternativas en varias alturas.
+const platforms=[
+ {x:0,y:235,w:520,h:90,main:true},{x:70,y:185,w:92,h:12},{x:250,y:155,w:105,h:12},{x:390,y:190,w:82,h:12},
+ {x:565,y:225,w:290,h:70,main:true},{x:610,y:170,w:95,h:12},{x:748,y:130,w:110,h:12},{x:882,y:185,w:62,h:12},
+ {x:950,y:210,w:310,h:80,main:true},{x:1010,y:155,w:100,h:12},{x:1160,y:115,w:125,h:12},{x:1300,y:180,w:80,h:12},
+ {x:1385,y:235,w:390,h:90,main:true},{x:1445,y:175,w:115,h:12},{x:1610,y:135,w:110,h:12},{x:1770,y:220,w:270,h:70,main:true},
+ {x:1810,y:160,w:100,h:12},{x:1970,y:115,w:110,h:12},{x:2070,y:235,w:500,h:100,main:true},{x:2145,y:175,w:112,h:12},
+ {x:2320,y:135,w:118,h:12},{x:2490,y:185,w:110,h:12},{x:2615,y:220,w:300,h:80,main:true},{x:2670,y:160,w:115,h:12},
+ {x:2845,y:120,w:115,h:12},{x:3005,y:235,w:595,h:100,main:true},{x:3070,y:180,w:105,h:12},{x:3235,y:140,w:120,h:12},{x:3420,y:190,w:125,h:12},
+ // Plataformas bajas de recuperación bajo los grandes saltos.
+ {x:470,y:365,w:150,h:24},{x:825,y:325,w:180,h:24},{x:1240,y:360,w:190,h:24},{x:1710,y:330,w:170,h:24},
+ {x:2020,y:370,w:180,h:24},{x:2540,y:345,w:180,h:24},{x:2910,y:360,w:200,h:24}
+];
+const hazards=[
+ {x:510,y:230,w:55,h:22,type:'spikes'},{x:855,y:224,w:95,h:22,type:'lava'},
+ {x:1260,y:215,w:125,h:22,type:'spikes'},{x:2040,y:230,w:35,h:22,type:'spikes'},
+ {x:2570,y:230,w:45,h:22,type:'lava'},{x:2915,y:225,w:90,h:22,type:'spikes'}
+];
+const ruins=[
+ {x:190,y:148,w:24,h:37},{x:1080,y:118,w:30,h:37},{x:1510,y:138,w:25,h:37},
+ {x:2210,y:138,w:32,h:37},{x:2790,y:83,w:28,h:37},{x:3340,y:103,w:32,h:37}
+];
 
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w|0,h|0)}
 function facingReach(a,b,reach){
@@ -73,24 +94,28 @@ function facingReach(a,b,reach){
 }
 function drawBackground(){
   rect(0,0,W,H,'#3D73DD');
-  // Nubes con bloques grandes y alta saturación
-  rect(40,42,70,14,'#A6F0FF');rect(54,34,42,22,'#A6F0FF');rect(205,58,82,16,'#A6F0FF');rect(223,48,46,24,'#A6F0FF');rect(378,34,55,14,'#A6F0FF');rect(388,26,30,22,'#A6F0FF');
-  // Islas distantes
-  rect(26,105,35,6,'#7B4FCB');rect(32,111,22,6,'#F8C54A');rect(395,110,45,6,'#7B4FCB');rect(403,116,29,6,'#F8C54A');
-  // Estrellas/bordes arcade
-  rect(152,44,3,3,'#FFF27A');rect(342,74,3,3,'#FFF27A');rect(90,82,3,3,'#FFF27A');
+  rect(0,112,W,158,'#6B9BEA');rect(0,174,W,96,'#EDB86B');
+  // Capas de montañas y nubes con desplazamiento parallax para subrayar la escala del escenario.
+  for(let i=-1;i<7;i++){const x=((i*112-cameraX*.18)%784+784)%784-80;rect(x,106,76,42,'#526BB3');rect(x+18,88,42,60,'#526BB3');rect(x+27,91,18,18,'#7AA1DF');rect(x+5,143,90,8,'#D18C76')}
+  for(let i=-1;i<6;i++){const x=((i*130-cameraX*.32)%780+780)%780-65,y=28+(i%3)*25;rect(x,y+8,58,12,'#A6F0FF');rect(x+12,y,34,24,'#A6F0FF');rect(x+20,y+3,22,6,'#DDFBFF')}
+  for(let i=0;i<12;i++){const x=(i*73-cameraX*.08)%W;rect((x+W)%W,25+(i*37)%115,3,3,i%3?'#FFF27A':'#FFFFFF')}
+  // Siluetas de islas y agujas rocosas en el horizonte.
+  for(let i=0;i<5;i++){const x=((i*190-cameraX*.12)%900+900)%900-60;rect(x,159,65,9,'#644BA1');rect(x+12,168,42,5,'#F8C54A');rect(x+25,132,8,27,'#4E518D')}
 }
 function drawPlatform(p){
-  rect(p.x,p.y,p.w,p.h,p.main?'#20A44A':'#24B84F');
-  rect(p.x,p.y,p.w,4,p.main?'#82EF58':'#D7FF58');
-  rect(p.x,p.y+4,p.w,2,'#168D3A');
-  for(let x=p.x+4;x<p.x+p.w-4;x+=10){rect(x,p.y+5,6,3,'#147A35')}
-  if(p.main){
-    rect(0,247,480,23,'#6A3A46');rect(0,247,480,4,'#9B5B50');
-    for(let x=9;x<W;x+=21){rect(x,252,13,3,'#3E2639');rect(x+7,260,8,3,'#4C2D42')}
-  }else{
-    rect(p.x+6,p.y+p.h,6,10,'#F0A33B');rect(p.x+p.w-12,p.y+p.h,5,8,'#F0A33B');
-  }
+  const low=p.y>300;
+  rect(p.x,p.y,p.w,p.h,p.main?(low?'#563E59':'#684650'):'#665067');
+  rect(p.x,p.y,p.w,4,p.main?'#F0A85B':'#C4A4DF');
+  rect(p.x,p.y+4,p.w,2,p.main?'#9B5B50':'#51466E');
+  for(let x=p.x+4;x<p.x+p.w-4;x+=18){rect(x,p.y+8,10,3,p.main?'#493849':'#49405F');if(p.h>30)rect(x+5,p.y+20,5,5,'#77525B')}
+  if(p.main){for(let x=p.x+9;x<p.x+p.w;x+=42){rect(x,p.y+35,18,4,'#493849');rect(x+12,p.y+56,10,5,'#79535B')}}
+  else{rect(p.x+6,p.y+p.h,6,10,'#F0A33B');rect(p.x+p.w-12,p.y+p.h,5,8,'#F0A33B')}
+}
+function drawEnvironment(){
+  for(const r of ruins){rect(r.x,r.y,r.w,r.h,'#575271');rect(r.x-4,r.y,r.w+8,6,'#A78BB8');rect(r.x+5,r.y+9,4,r.h-13,'#817092');rect(r.x+r.w-8,r.y+12,3,r.h-16,'#3F456D');rect(r.x-6,r.y+r.h-3,r.w+12,6,'#373954')}
+  for(const h of hazards){if(h.type==='lava'){rect(h.x,h.y,h.w,h.h,'#9C304F');rect(h.x,h.y,h.w,5,'#FF633D');for(let x=h.x+4;x<h.x+h.w-4;x+=18){rect(x,h.y+6,8,3,'#FFD35B');rect(x+5,h.y+14,5,3,'#F34C3A')}}else{rect(h.x,h.y+12,h.w,10,'#37354F');for(let x=h.x;x<h.x+h.w;x+=14){rect(x,h.y+3,7,11,'#E5D9E9');rect(x+2,h.y+1,3,3,'#FFFFFF')}}}
+  // Cristales de energía y ruinas quebradas distribuidos por todo el recorrido.
+  for(let i=0;i<12;i++){const x=330+i*286,y=195+(i%3)*14,c=i%2?'#55D9FF':'#D785FF';rect(x,y,8,22,c);rect(x+2,y-5,4,8,'#F2FEFF');rect(x-4,y+18,16,4,'#5B4C86')}
 }
 function update(dt){
   const ax=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
@@ -190,10 +215,10 @@ function update(dt){
   if((keys.ArrowUp||keys.KeyW||keys.Space)&&!keys.jumpPressed&&player.jumps<2){player.vy=-6.8;player.jumps++;player.onGround=false;keys.jumpPressed=true}
   if(!(keys.ArrowUp||keys.KeyW||keys.Space))keys.jumpPressed=false;
   player.x+=player.vx*dt;
-  player.x=Math.max(0,Math.min(W-player.w,player.x));
+  player.x=Math.max(0,Math.min(WORLD_W-player.w,player.x));
   player.y+=player.vy*dt;player.onGround=false;
   enemy.vy+=0.48*dt;enemy.vy=Math.min(12,enemy.vy);enemy.x+=enemy.vx*dt;enemy.y+=enemy.vy*dt;enemy.vx*=Math.pow(enemy.onGround?.82:.94,dt);enemy.onGround=false;
-  enemy.x=Math.max(0,Math.min(W-enemy.w,enemy.x));
+  enemy.x=Math.max(0,Math.min(WORLD_W-enemy.w,enemy.x));
   if(enemy.hitLag>0)enemy.hitLag-=dt;
 
   enemy.aiTime-=dt;enemy.actionTime-=dt;enemy.block=Math.max(0,enemy.block-dt);enemy.burstCooldown=Math.max(0,enemy.burstCooldown-dt);enemy.blastCooldown=Math.max(0,enemy.blastCooldown-dt);
@@ -228,7 +253,7 @@ function update(dt){
     if(b.x+10>player.x&&b.x<player.x+player.w&&b.y+8>player.y&&b.y<player.y+player.h&&!b.hit&&enemy.block<=0){
       b.hit=true;b.life=20;player.hitLag=8;player.vx=b.facing*(4.5+enemy.damage*.04);player.vy=-3.8;enemy.damage=Math.max(0,enemy.damage-1);
     }
-    if(b.life<=0||b.x<-20||b.x>W+20)enemyBlasts.splice(i,1);
+    if(b.life<=0||b.x<-20||b.x>WORLD_W+20)enemyBlasts.splice(i,1);
   }
   for(let i=blasts.length-1;i>=0;i--){
     const b=blasts[i];
@@ -237,14 +262,14 @@ function update(dt){
     }
     b.x+=b.vx*dt;b.y+=(b.vy||0)*dt;b.life-=dt;
     const size=b.size||12;
-    if(b.x>-size&&b.x<W+size&&b.y+size>enemy.y&&b.y<enemy.y+enemy.h&&b.x+size>enemy.x&&b.x<enemy.x+enemy.w&&!b.hit){
+    if(b.x>-size&&b.x<WORLD_W+size&&b.y+size>enemy.y&&b.y<enemy.y+enemy.h&&b.x+size>enemy.x&&b.x<enemy.x+enemy.w&&!b.hit){
       b.hit=true;
       const multiplier=player.transformed?1.65:1;
       const damage=(b.kind==='genki'?b.power*.18:b.kind==='burst'?b.power*.11:5+b.power*.12)*multiplier;
       enemy.damage+=damage;
       enemy.vx=(b.facing||player.facing)*(3.5+enemy.damage*.07+b.power*.025);enemy.vy=-4.4-enemy.damage*.032-b.power*.022;enemy.flash=16;enemy.hitLag=b.kind==='genki'?14:10;b.life=b.kind==='genki'?45:20;player.hitLag=b.kind==='genki'?0:3;
     }
-    if(b.life<=0||b.x<-40||b.x>W+40||b.y<-40||b.y>H+40)blasts.splice(i,1);
+    if(b.life<=0||b.x<-40||b.x>WORLD_W+40||b.y<-40||b.y>WORLD_H+40)blasts.splice(i,1);
   }
   for(const p of platforms){
     if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-player.vy*dt<=p.y+5){
@@ -254,7 +279,17 @@ function update(dt){
       enemy.y=p.y-enemy.h;enemy.vy=0;enemy.onGround=true;
     }
   }
-  if(player.y>H+80){player.x=64;player.y=150;player.vx=player.vy=0;player.hitLag=0}
+  for(const h of hazards){
+    const playerTouch=player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y&&player.y<h.y+h.h;
+    const enemyTouch=enemy.x+enemy.w>h.x&&enemy.x<h.x+h.w&&enemy.y+enemy.h>h.y&&enemy.y<h.y+h.h;
+    if(playerTouch&&(player.hazardCooldown||0)<=0){player.hazardCooldown=48;player.hitLag=8;player.vy=-6;player.vx=player.x<h.x+h.w/2?-4:4;for(let i=0;i<6;i++)particles.push({x:player.x+10,y:h.y,vx:(Math.random()-.5)*3,vy:-Math.random()*3,life:18,size:3,c:h.type==='lava'?'#FF7048':'#FFF2C7'})}
+    if(enemyTouch&&(enemy.hazardCooldown||0)<=0){enemy.hazardCooldown=35;enemy.damage+=8;enemy.vy=-5;enemy.vx=enemy.x<h.x+h.w/2?-4:4;enemy.flash=8}
+  }
+  player.hazardCooldown=Math.max(0,(player.hazardCooldown||0)-dt);enemy.hazardCooldown=Math.max(0,(enemy.hazardCooldown||0)-dt);
+  if(player.onGround){player.safeX=player.x;player.safeY=player.y}
+  if(player.y>WORLD_H-20){player.x=player.safeX??64;player.y=player.safeY??150;player.vx=player.vy=0;player.hitLag=0;player.hazardCooldown=30}
+  cameraX+=(Math.max(0,Math.min(WORLD_W-W,player.x+player.w/2-W*.42))-cameraX)*.13;
+  cameraY+=(Math.max(0,Math.min(WORLD_H-H,player.y+player.h/2-H*.62))-cameraY)*.1;
 
   // Limpieza central: nunca puede persistir un estado terminado.
   if(player.attackTime<=0){player.attack=0}
@@ -264,13 +299,13 @@ function update(dt){
   const horizontalHeld=!!(keys.ArrowRight||keys.KeyD||keys.ArrowLeft||keys.KeyA);
   if(!horizontalHeld){player.vx=0}
   if(!((keys.ArrowUp||keys.KeyW||keys.Space)))keys.jumpPressed=false;
-  if(!victoryPaid&&(enemy.y>H+80||enemy.x<-40||enemy.x>W+40)){enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;enemy.damage=0}
-  if(gameActive&&!victoryPaid&&(enemy.y>H+80||enemy.x<-40||enemy.x>W+40||enemy.damage>=100)){enemy.damage=100;victoryPaid=true;save.coins+=50;saveGame();setTimeout(()=>showScreen('victory'),400)}
+  if(gameActive&&!victoryPaid&&(enemy.y>WORLD_H||enemy.damage>=100)){enemy.damage=100;victoryPaid=true;save.coins+=50;saveGame();setTimeout(()=>showScreen('victory'),400)}
 
 }
 function drawPlayer(){
   const fighter=save.active;
-  const x=player.x|0,y=player.y|0,f=player.facing,step=Math.floor(player.frame/6)%2;
+  const scale=1.65;ctx.save();ctx.translate(player.x+player.w/2-12*scale,player.y+player.h-30*scale);ctx.scale(scale,scale);
+  const x=0,y=0,f=player.facing,step=Math.floor(player.frame/6)%2;
   player.frame++;
   const run=Math.abs(player.vx)>1.4&&player.onGround&&player.attackTime<=0;
   const ultraMode=fighter==='ultra'; const blueMode=fighter==='blue'; const ssMode=fighter==='ss';
@@ -289,6 +324,8 @@ function drawPlayer(){
 
   // Torso naranja con chaleco azul
   rect(x+5,y+10,15,10,'#F58A36');rect(x+7,y+10,11,10,skin);rect(x+5,y+9,4,9,'#244A88');rect(x+17,y+9,4,9,'#244A88');rect(x+8,y+17,9,3,'#17345F');rect(x+10,y+11,5,7,skin);
+  // Sombras de tela, costuras y pliegues de gi para un sprite pixelado más definido.
+  rect(x+6,y+11,2,6,'#3973B5');rect(x+17,y+11,2,5,'#3973B5');rect(x+9,y+18,3,2,'#FFB649');rect(x+14,y+18,3,2,'#D9632D');rect(x+10,y+12,2,2,'#FFD28D');
 
   // Brazos y puños, articulados
   let lx=x+(f>0?2:18),ly=y+11,rx=x+(f>0?18:2),ry=y+11;
@@ -302,12 +339,15 @@ function drawPlayer(){
 
   // Pelo animado inspirado en la referencia
   rect(x+5,y+1,4,5,outline);rect(x+8,y-3,4,7,hair);rect(x+12,y-5,4,8,hair);rect(x+16,y-2,4,6,hair);rect(x+5,y+2,3,7,hair);rect(x+17,y+3,4,5,hair);
-  rect(x+7,y-1,4,3,'#FFE98A');rect(x+11,y-3,3,3,'#FFE98A');
+  rect(x+8,y-2,2,4,blueMode?'#BFEFFF':ultraMode?'#FFFFFF':ssMode||player.transformed?'#FFFCE0':'#D99B39');rect(x+12,y-4,2,5,'#FFFFFF');rect(x+16,y-1,2,4,blueMode?'#C7F3FF':'#FFEFA1');
+  rect(x+7,y+5,2,2,'#FFFFFF');rect(x+10,y+8,2,1,'#7C433A');
 
   if(attack){const sx=f>0?x+23:x-12,sy=y+9;rect(sx,sy,13,6,player.transformed?'#FFF27A':'#55D9FF');rect(f>0?sx+8:sx-4,sy+2,7,3,'#FFFFFF')}
+  ctx.restore();
 }
 function drawEnemy(){
-  const x=enemy.x|0,y=enemy.y|0,f=enemy.facing||1;
+  const scale=1.55;ctx.save();ctx.translate(enemy.x+enemy.w/2-12*scale,enemy.y+enemy.h-30*scale);ctx.scale(scale,scale);
+  const x=0,y=0,f=enemy.facing||1;
   if(enemy.flash>0)enemy.flash--;if(enemy.inv>0)enemy.inv-=1;
   const hurt=enemy.hitLag>0;if(hurt)enemy.hitLag-=1;
   const tilt=hurt?-2:0;
@@ -329,6 +369,7 @@ function drawEnemy(){
   rect(x+6,y+10+tilt,14,11,dark);rect(x+8,y+11+tilt,10,9,skin);
   rect(x+8,y+17+tilt,10,3,purple);rect(x+10,y+12+tilt,2,7,'#A8F0AE');rect(x+14,y+12+tilt,2,7,'#A8F0AE');
   rect(x+5,y+11+tilt,3,8,'#24233A');rect(x+20,y+11+tilt,3,8,'#24233A');
+  rect(x+9,y+12+tilt,2,3,'#B4EAA9');rect(x+16,y+14+tilt,2,3,'#347A5E');rect(x+10,y+19+tilt,6,1,'#D98CEB');
 
   // Brazos con articulaciones oscuras
   const attack=enemy.action==='melee';
@@ -348,6 +389,7 @@ function drawEnemy(){
   rect(x+9,y+3+tilt,8,2,'#46D89A');rect(x+10,y+1+tilt,2,3,'#D2D3FF');
 
   if(attack){const sx=f>0?x+24:x-13,sy=y+16;rect(sx,sy,14,5,purple);rect(f>0?sx+9:sx-5,sy+1,7,3,'#EFD9FF')}
+  ctx.restore();
 }
 function drawBlasts(){
   for(const b of blasts){
@@ -387,7 +429,7 @@ function drawUltimateBeam(){
   rect(right?x:x,y-5-pulse/4,58,10+pulse/2,'#F7FEA7');rect(right?x:x,y-2,58,4,'#FFFFFF');
   rect(right?x+52:x-6,y-10,14,20,'#55D9FF');rect(right?x+56:x-2,y-6,6,12,'#FFFFFF');
 }
-function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;if(gameActive){update(dt);updateEffects(dt)}drawBackground();const shake=player.shake>0?(Math.sin(now*.9)*player.shake*.22):0;ctx.save();ctx.translate(shake|0,(Math.cos(now*.7)*Math.max(0,player.shake)*.12)|0);for(const p of platforms)drawPlatform(p);drawEnemy();drawBlasts();drawUltimateBeam();drawPlayer();drawEffects();ctx.restore();
+function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;if(gameActive){update(dt);updateEffects(dt)}drawBackground();const shake=player.shake>0?(Math.sin(now*.9)*player.shake*.22):0;ctx.save();ctx.translate((shake|0)-cameraX,(Math.cos(now*.7)*Math.max(0,player.shake)*.12|0)-cameraY);for(const p of platforms)drawPlatform(p);drawEnvironment();drawEnemy();drawBlasts();drawUltimateBeam();drawPlayer();drawEffects();ctx.restore();
   const charge=1-Math.max(0,player.dashCooldown)/120;
   document.getElementById('cooldown').style.width=(charge*100)+'%';
   document.getElementById('enemyHud').textContent='RIVAL '+Math.floor(enemy.damage)+'%';
