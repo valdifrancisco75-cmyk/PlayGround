@@ -76,7 +76,6 @@ function update(dt){
   // Ataque definitivo: rayo masivo continuo activado con V
   if((keys.KeyV||keys.Ultimate)&&player.ultimateCooldown<=0&&player.ultimate<=0&&!player.charging){
     player.ultimate=180;player.ultimateCooldown=420;player.vx=0;player.charge=100;
-    keys.KeyV=false;keys.Ultimate=false;
   }
   if(player.ultimate>0){
     player.ultimate-=dt;player.charge=player.ultimate/180*100;
@@ -150,6 +149,8 @@ function update(dt){
     }
   }
   if(player.y>H+80){player.x=64;player.y=150;player.vx=player.vy=0;player.hitLag=0}
+  const horizontalHeld=!!(keys.ArrowRight||keys.KeyD||keys.ArrowLeft||keys.KeyA);
+  if(!horizontalHeld){player.vx=0}
   if(enemy.y>H+80||enemy.x<-40||enemy.x>W+40){enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;enemy.damage=0}
 }
 function drawPlayer(){
@@ -246,9 +247,10 @@ function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);up
   const powerHud=document.getElementById('powerHud');
   if(powerHud)powerHud.textContent=player.ultimate>0?'RAYO MÁXIMO':(player.ultimateCooldown>0?'ULT '+Math.ceil(player.ultimateCooldown/60)+'s':'ULT LISTA');
   requestAnimationFrame(loop)}
-addEventListener('keydown',e=>{keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyV'].includes(e.code||e.key))e.prevent.preventDefault()});
-addEventListener('keyup',e=>keys[e.code||e.key]=false);
-for(const b of document.querySelectorAll('.btn')){const k=b.dataset.key;const press=e=>{e.preventDefault();b.classList.add('pressed');keys[k]=true};const release=e=>{e.preventDefault();b.classList.remove('pressed');keys[k]=false};b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('pointerleave',release)}
+addEventListener('keydown',e=>{if(e.repeat&&['KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key))return;keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyV'].includes(e.code||e.key))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code||e.key]=false;if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code||e.key)){player.vx=0}});
+addEventListener('blur',()=>{keys={};player.vx=0});
+for(const b of document.querySelectorAll('.btn')){const k=b.dataset.key;const press=e=>{e.preventDefault();b.classList.add('pressed');keys[k]=true};const release=e=>{e.preventDefault();b.classList.remove('pressed');keys[k]=false;if(k==='ArrowLeft'||k==='ArrowRight'||k==='KeyA'||k==='KeyD')player.vx=0};b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('pointerleave',release)}
 requestAnimationFrame(loop);
 </script>
 </body>
