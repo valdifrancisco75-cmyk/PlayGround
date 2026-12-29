@@ -23,7 +23,7 @@
     <div id="enemyHud">RIVAL 0%</div><div id="powerHud" style="position:absolute;right:12px;top:30px;color:#FFF27A;font-size:10px;text-shadow:2px 2px #241B3A">ULT LISTA</div>
     <div id="energyHud"><div id="energyFill"></div></div>
     <div id="hud"><div id="cooldown"></div></div>
-    <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn" data-key="KeyZ">Z</div><div class="btn" data-key="KeyX">X</div><div class="btn" data-key="KeyC">C</div><div class="btn" data-key="KeyV">V</div><div class="btn" data-key="ArrowUp">▲</div></div></div>
+    <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn" data-key="KeyZ">Z</div><div class="btn" data-key="KeyX">X</div><div class="btn" data-key="KeyC">C</div><div class="btn" data-key="KeyG">G</div><div class="btn" data-key="KeyR">R</div><div class="btn" data-key="KeyT">T</div><div class="btn" data-key="KeyV">V</div><div class="btn" data-key="ArrowUp">▲</div></div></div>
   </div>
 <script>
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
@@ -31,9 +31,10 @@ ctx.imageSmoothingEnabled=false;
 const W=480,H=270;
 canvas.width=W;canvas.height=H;
 let keys={};
-const player={x:64,y:150,w:22,h:30,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,hitLag:0,actionLock:0,charge:0,charging:false,ultimate:0,ultimateCooldown:0,energyStored:0,shake:0};
-const enemy={x:260,y:205,w:22,h:30,vx:0,vy:0,onGround:false,damage:0,flash:0,hitLag:0,inv:0,ultimateHit:0};
+const player={x:64,y:150,w:22,h:30,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,hitLag:0,actionLock:0,charge:0,charging:false,burstCooldown:0,genki:0,genkiCooldown:0,ultimate:0,ultimateCooldown:0,transformed:false,transformTime:0,transformCooldown:0,energyStored:0,shake:0};
+const enemy={x:260,y:205,w:22,h:30,vx:0,vy:0,onGround:false,damage:0,flash:0,hitLag:0,inv:0,ultimateHit:0,aiTime:0,action:'idle',actionTime:0,block:0,facing:1,burstCooldown:0,blastCooldown:0};
 const blasts=[];
+const enemyBlasts=[];
 const particles=[];
 const shockwaves=[];
 // Escala de 16 bits: coordenadas y píxeles están definidos en una rejilla baja.
@@ -71,22 +72,48 @@ function update(dt){
   if(player.attackTime>0)player.attackTime=Math.max(0,player.attackTime-dt);
   if(player.dashTime>0)player.dashTime=Math.max(0,player.dashTime-dt);
   if(player.ultimate>0)player.ultimate=Math.max(0,player.ultimate-dt);
+  player.burstCooldown=Math.max(0,player.burstCooldown-dt);
+  player.genkiCooldown=Math.max(0,player.genkiCooldown-dt);
+  player.transformCooldown=Math.max(0,player.transformCooldown-dt);
+  if(player.transformTime>0){player.transformTime-=dt;if(player.transformTime<=0)player.transformed=false}
 
   const actionBlocked=player.hitLag>0;
-  if(!actionBlocked&&player.attackTime<=0&&player.dashTime<=0&&player.ultimate<=0){
+  if(!actionBlocked&&player.attackTime<=0&&player.dashTime<=0&&player.ultimate<=0&&player.genki<=0){
     if(ax){
-      player.vx+=ax*(player.onGround?0.82:0.58)*dt;
+      player.vx+=ax*(player.onGround?(player.transformed?1.05:.82):(player.transformed?.76:.58))*dt;
       player.facing=ax;
-    }else player.vx=0;
+    }else player.vx*=.82;
   }
-  player.vx=Math.max(-7,Math.min(7,player.vx));
-  if(player.dashTime>0){player.vx=player.facing*12.5;player.vy*=.78;}
+  const maxSpeed=player.transformed?9:7;
+  player.vx=Math.max(-maxSpeed,Math.min(maxSpeed,player.vx));
+  if(player.dashTime>0){player.vx=player.facing*(player.transformed?15:12.5);player.vy*=.78;}
   if(player.dashCooldown>0)player.dashCooldown-=dt;
   if(player.ultimateCooldown>0)player.ultimateCooldown-=dt;
   if((keys.ShiftLeft||keys.ShiftRight||keys.KeyX)&&player.dashCooldown<=0&&!player.ultimate){player.attackTime=0;player.attack=0;player.dashTime=8;player.dashCooldown=120;player.vx=player.facing*12.5;player.vy*=.72;keys.ShiftLeft=keys.ShiftRight=keys.KeyX=false}
   // Ataque definitivo: rayo masivo continuo activado con V
-  if((keys.KeyV||keys.Ultimate)&&player.ultimateCooldown<=0&&player.ultimate<=0&&!player.charging){
+  if((keys.KeyV||keys.Ultimate)&&player.ultimateCooldown<=0&&player.ultimate<=0&&!player.charging&&player.genki<=0){
     player.attackTime=0;player.attack=0;player.dashTime=0;player.ultimate=180;player.ultimateCooldown=420;player.vx=0;player.charge=100;
+  }
+  if((keys.KeyT||keys.Transform)&&player.transformCooldown<=0&&player.ultimate<=0&&player.genki<=0){
+    player.transformed=!player.transformed;
+    player.transformTime=player.transformed?600:0;
+    player.transformCooldown=45;
+    if(player.transformed){player.shake=8;for(let i=0;i<18;i++)particles.push({x:player.x+11+(Math.random()-0.5)*30,y:player.y+20+(Math.random()-0.5)*35,vx:(Math.random()-0.5)*3,vy:-1-Math.random()*3,life:28,size:2,c:'#FFF27A'})}
+  }
+  if((keys.KeyR||keys.Burst)&&player.burstCooldown<=0&&!player.ultimate&&!player.genki&&player.hitLag<=0){
+    for(let i=0;i<3;i++)blasts.push({x:player.facing>0?player.x+20:player.x-12,y:player.y+8+(i-1)*5,vx:player.facing*(9+i*.35),vy:(i-1)*.45,life:58,power:12,facing:player.facing,hit:false,kind:'burst'});
+    player.burstCooldown=32;
+  }
+  if((keys.KeyG||keys.Genki)&&player.genkiCooldown<=0&&!player.ultimate&&!player.genki&&player.hitLag<=0){
+    player.genki=1;player.genkiCharge=0;
+  }
+  if(player.genki>0){
+    player.vx*=.82;player.genkiCharge=Math.min(100,(player.genkiCharge||0)+1.1*dt);
+    if(!keys.KeyG&&!keys.Genki){
+      const power=25+player.genkiCharge*1.7;
+      blasts.push({x:player.x+player.w/2,y:player.y-4,vx:0,vy:-.1,life:75,power,facing:1,hit:false,kind:'genki',size:10+player.genkiCharge*.12,charge:player.genkiCharge});
+      player.genki=0;player.genkiCooldown=260;
+    }
   }
   if(player.ultimate>0){
     player.charge=player.ultimate/180*100;
@@ -142,13 +169,56 @@ function update(dt){
   enemy.vy+=0.48*dt;enemy.vy=Math.min(12,enemy.vy);enemy.x+=enemy.vx*dt;enemy.y+=enemy.vy*dt;enemy.vx*=Math.pow(enemy.onGround?.82:.94,dt);enemy.onGround=false;
   enemy.x=Math.max(0,Math.min(W-enemy.w,enemy.x));
   if(enemy.hitLag>0)enemy.hitLag-=dt;
-  for(let i=blasts.length-1;i>=0;i--){
-    const b=blasts[i];b.x+=b.vx*dt;b.life-=dt;
-    if(b.x>0&&b.x<W&&b.y+8>enemy.y&&b.y<enemy.y+enemy.h&&b.x+12>enemy.x&&b.x<enemy.x+enemy.w&&!b.hit){
-      b.hit=true;const damage=5+b.power*0.12;enemy.damage+=damage;
-      enemy.vx=b.facing*(3.5+enemy.damage*0.07+b.power*0.025);enemy.vy=-4.4-enemy.damage*0.032-b.power*0.022;enemy.flash=16;enemy.hitLag=10;b.life=20;player.hitLag=3;
+
+  enemy.aiTime-=dt;enemy.actionTime-=dt;enemy.block=Math.max(0,enemy.block-dt);enemy.burstCooldown=Math.max(0,enemy.burstCooldown-dt);enemy.blastCooldown=Math.max(0,enemy.blastCooldown-dt);
+  const ex=enemy.x+enemy.w/2,px=player.x+player.w/2,dist=px-ex;
+  enemy.facing=dist<0?-1:1;
+  if(enemy.hitLag<=0&&enemy.actionTime<=0){
+    enemy.action='idle';
+  }
+  if(enemy.hitLag<=0&&enemy.aiTime<=0){
+    enemy.aiTime=18+Math.random()*20;
+    if(Math.abs(dist)<38){
+      if(Math.random()<.28){enemy.action='block';enemy.block=35+Math.random()*25;enemy.actionTime=enemy.block;enemy.vx=0}
+      else if(Math.random()<.72){enemy.action='melee';enemy.actionTime=20;enemy.vx=enemy.facing*(enemy.damage>45?7:5)}
+      else{enemy.action='evade';enemy.actionTime=18;enemy.vx=-enemy.facing*(7+Math.random()*3);if(enemy.onGround)enemy.vy=-6}
+    }else if(Math.abs(dist)>125){
+      enemy.action='chase';enemy.actionTime=24;enemy.vx=enemy.facing*(enemy.damage>55?6:4.5);
+      if(enemy.onGround&&Math.random()<.22)enemy.vy=-6.4;
+    }else{
+      if(Math.random()<.58&&enemy.blastCooldown<=0){enemy.action='blast';enemy.actionTime=16;enemy.blastCooldown=80;enemyBlasts.push({x:enemy.facing>0?enemy.x+20:enemy.x-12,y:enemy.y+10,vx:enemy.facing*6.5,life:80,power:10,facing:enemy.facing,hit:false})}
+      else{enemy.action='circle';enemy.actionTime=22;enemy.vx=-enemy.facing*(Math.random()<.5?4:5);if(enemy.onGround&&Math.random()<.12)enemy.vy=-5.5}
     }
-    if(b.life<=0||b.x<-20||b.x>W+20)blasts.splice(i,1);
+  }
+  if(enemy.action==='melee'&&enemy.actionTime>13&&Math.abs(dist)<42&&player.hitLag<=0&&enemy.block<=0){
+    const mdmg=enemy.damage>60?8:6;
+    if(!player.transformed){player.hitLag=6}else player.hitLag=4;
+    player.vx=enemy.facing*(4+enemy.damage*.035);player.vy=-3.6;enemy.damage=Math.max(0,enemy.damage-1);
+  }
+  if(enemy.action==='block'){enemy.vx*=.15}
+
+  for(let i=enemyBlasts.length-1;i>=0;i--){
+    const b=enemyBlasts[i];b.x+=b.vx*dt;b.life-=dt;
+    if(b.x+10>player.x&&b.x<player.x+player.w&&b.y+8>player.y&&b.y<player.y+player.h&&!b.hit&&enemy.block<=0){
+      b.hit=true;b.life=20;player.hitLag=8;player.vx=b.facing*(4.5+enemy.damage*.04);player.vy=-3.8;enemy.damage=Math.max(0,enemy.damage-1);
+    }
+    if(b.life<=0||b.x<-20||b.x>W+20)enemyBlasts.splice(i,1);
+  }
+  for(let i=blasts.length-1;i>=0;i--){
+    const b=blasts[i];
+    if(b.kind==='genki'){
+      b.vx=b.facing*(3.5+Math.min(3,b.charge*.025));
+    }
+    b.x+=b.vx*dt;b.y+=(b.vy||0)*dt;b.life-=dt;
+    const size=b.size||12;
+    if(b.x>-size&&b.x<W+size&&b.y+size>enemy.y&&b.y<enemy.y+enemy.h&&b.x+size>enemy.x&&b.x<enemy.x+enemy.w&&!b.hit){
+      b.hit=true;
+      const multiplier=player.transformed?1.65:1;
+      const damage=(b.kind==='genki'?b.power*.18:b.kind==='burst'?b.power*.11:5+b.power*.12)*multiplier;
+      enemy.damage+=damage;
+      enemy.vx=(b.facing||player.facing)*(3.5+enemy.damage*.07+b.power*.025);enemy.vy=-4.4-enemy.damage*.032-b.power*.022;enemy.flash=16;enemy.hitLag=b.kind==='genki'?14:10;b.life=b.kind==='genki'?45:20;player.hitLag=b.kind==='genki'?0:3;
+    }
+    if(b.life<=0||b.x<-40||b.x>W+40||b.y<-40||b.y>H+40)blasts.splice(i,1);
   }
   for(const p of platforms){
     if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-player.vy*dt<=p.y+5){
@@ -180,6 +250,8 @@ function drawPlayer(){
   const skin=player.hitLag>0?'#FFF0D2':'#F8A65D', outline='#241B3A';
   if(player.dashTime>0){for(let i=1;i<=3;i++)rect(x-(f*i*7),y+8,18-i*3,3,i===1?'#F7FEA7':'#55D9FF')}
   if(player.ultimate>0){const aura=(player.frame%8)/2;rect(x-6-aura,y-5-aura,34+aura*2,38+aura*2,'#55D9FF');rect(x-3,y-2,28,34,'#241B3A');}
+  if(player.transformed){const aura=(player.frame%10)/2;rect(x-5-aura,y-8-aura,32+aura*2,40+aura*2,'#FFF27A');rect(x-2,y-4,26,36,'#55D9FF')}
+  if(player.genki>0){const pulse=Math.floor((player.genkiCharge||0)/12),cx=x+11,cy=y-10-pulse;rect(cx-pulse,cy-pulse,20+pulse*2,20+pulse*2,'#55D9FF');rect(cx+2-pulse/2,cy+2-pulse/2,16+pulse,16+pulse,'#F7FEA7');rect(cx+6,cy+6,8,8,'#FFFFFF')}
   if(player.charging){const pulse=Math.floor(player.charge/18),cx=f>0?x+22:x-2,cy=y+15;rect(cx-2-pulse,cy-2-pulse,7+pulse*2,7+pulse*2,'#55D9FF');rect(cx,cy,3,3,'#FFFFFF')}
 
   // Piernas articuladas y pies en el suelo
@@ -208,7 +280,7 @@ function drawPlayer(){
   // Cabeza, rostro y cabello puntiagudo
   rect(x+7,y+3,10,8,skin);rect(x+6,y+2,12,3,'#241B3A');
   rect(f>0?x+14:x+8,y+6,3,2,'#241B3A');rect(f>0?x+15:x+7,y+5,2,2,'#55D9FF');
-  rect(x+5,y+1,3,5,'#241B3A');rect(x+8,y-1,4,4,'#241B3A');rect(x+12,y-1,4,5,'#241B3A');rect(x+16,y+1,3,5,'#241B3A');
+  rect(x+5,y+1,3,5,player.transformed?'#FFF27A':'#241B3A');rect(x+8,y-1,4,4,player.transformed?'#FFF27A':'#241B3A');rect(x+12,y-1,4,5,player.transformed?'#FFF27A':'#241B3A');rect(x+16,y+1,3,5,player.transformed?'#FFF27A':'#241B3A');
   rect(x+8,y+8,7,2,'#E27867');
 
   if(attack){const sx=f>0?x+23:x-8,sy=y+(player.combo===3?7:11);rect(sx,sy,10,5,player.combo===3?'#FFF27A':'#55D9FF');rect(f>0?sx+8:sx-4,sy+1,5,3,'#FFFFFF')}
@@ -233,8 +305,18 @@ function drawEnemy(){
 function drawBlasts(){
   for(const b of blasts){
     const x=b.x|0,y=b.y|0;
-    rect(x,y,12,8,'#F7FEA7');rect(x+(b.facing>0?4:-4),y+2,14,4,'#55D9FF');
-    rect(x+(b.facing>0?8:2),y+4,10,2,'#FFFFFF');
+    if(b.kind==='genki'){
+      const s=Math.ceil(b.size||18);
+      rect(x-s/2,y-s/2,s,s,'#55D9FF');rect(x-s/4,y-s/4,s/2,s/2,'#F7FEA7');rect(x-s/8,y-s/8,s/4,s/4,'#FFFFFF');
+    }else{
+      const w=b.kind==='burst'?8:12;
+      rect(x,y,w,b.kind==='burst'?5:8,'#F7FEA7');rect(x+(b.facing>0?4:-4),y+2,14,4,'#55D9FF');
+      rect(x+(b.facing>0?8:2),y+4,10,2,'#FFFFFF');
+    }
+  }
+  for(const b of enemyBlasts){
+    const x=b.x|0,y=b.y|0;
+    rect(x,y,10,7,'#FF4F92');rect(x+(b.facing>0?3:-5),y+2,12,3,'#B85CF6');rect(x+(b.facing>0?7:1),y+3,5,2,'#FFFFFF');
   }
 }
 let last=performance.now();
@@ -262,7 +344,7 @@ function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);up
   document.getElementById('energyFill').style.width=player.charge+'%';
   // Indicador visual de recarga definitiva
   const powerHud=document.getElementById('powerHud');
-  if(powerHud)powerHud.textContent=player.ultimate>0?'RAYO MÁXIMO':(player.ultimateCooldown>0?'ULT '+Math.ceil(player.ultimateCooldown/60)+'s':'ULT LISTA');
+  if(powerHud){const status=player.transformed?'SUPER':player.ultimate>0?'RAYO MÁXIMO':player.genki>0?'GENKI':player.ultimateCooldown>0?'ULT '+Math.ceil(player.ultimateCooldown/60)+'s':'ULT LISTA';powerHud.textContent=status+' | R:RÁFAGA G:ESFERA T:TRANSFORMAR'}
   requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{if(e.repeat&&['KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key))return;keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyV'].includes(e.code||e.key))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code||e.key]=false;if(['ArrowLeft','ArrowRight','KeyA','KeyD','ArrowUp','KeyW','Space','KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key)){if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code||e.key))player.vx=0;}});
