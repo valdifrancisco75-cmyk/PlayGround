@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050816'/%3E%3Cpath d='M44 32L20 16l8 16-8 16z' fill='%2371f7ff'/%3E%3C/svg%3E" />
+  <title>NÉBULA 7 — Escape Protocol</title>
+  <style>
+    :root{--cyan:#71f7ff;--pink:#ff4fd8;--ink:#050816;--paper:#d9fbff}
+    *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050816;color:var(--paper);font-family:Arial,Helvetica,sans-serif;touch-action:none}
+    canvas{display:block;width:100%;height:100%}
+    #hud{position:fixed;inset:0 0 auto 0;height:82px;padding:14px 18px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 10px #000}
+    .brand{font-weight:900;letter-spacing:5px;font-size:14px;color:var(--cyan)}
+    .brand b{display:block;font-size:22px;letter-spacing:2px;color:#fff}
+    .stats{display:flex;gap:10px}.stat{min-width:92px;padding:8px 10px;border:1px solid #71f7ff55;background:#09122bd9;border-radius:8px;backdrop-filter:blur(8px)}
+    .stat small{display:block;color:#91a8ba;font-size9px;letter-spacing:2px}.stat strong{font-size18px}.pulse{color:#ffdf70}
+    #bottom{position:fixed;left:18px;right:18px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+    #mission{max-width:360px;padding:10px 12px;border-left:3px solid var(--cyan);background:#06102ad9;font-size12px;line-height:1.35}.key{display:inline-grid;place-items:center;min-width:23px;height:23px;border:1px solid #bafaff;border-radius:4px;margin-right:4px;color:#fff}
+    #start,#gameover{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#050816ee,#09152bdd 58%,#070614ee);z-index:5}
+    .panel{width:min(560px,calc(100% - 36px));padding:28px;border:1px solid #71f7ff66;border-radius:14px;background:#091027e8;box-shadow:0 20px 80px #000c;position:relative;overflow:hidden}
+    .panel:before{content:"";position:absolute;top:0;left:0;width:38%;height:3px;background:var(--cyan);box-shadow:0 0 18px var(--cyan)}
+    .eyebrow{color:var(--cyan);letter-spacing:5px;font-size11px}.panel h1{font-size:clamp(42px,9vw,74px);line-height:.82;margin:18px 0 22px;letter-spacing:-3px}.panel h1 i{display:block;color:var(--pink);font-style:normal;font-size:.52em;letter-spacing:3px;margin-top:14px}
+    .panel p{color:#b6c9d7;line-height:1.55;max-width:440px}.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.rule{border-top:1px solid #71f7ff44;padding-top:9px;color:#91a7b7;font-size11px}.rule b{display:block;color:#fff;font-size13px;margin-bottom:4px}
+    button{border:0;border-radius:7px;padding:14px 18px;background:var(--cyan);color:#04101b;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 0 24px #71f7ff44;pointer-events:auto}
+    #gameover{display:none}.hidden{display:none!important}
+    #touch{position:fixed;inset:auto 0 0 0;height:42%;display:none;pointer-events:none}.stick{position:absolute;bottom:28px;width:112px;height:112px;border:1px solid #83efff55;border-radius:50%;background:#4acfe510;pointer-events:auto}.stick:after{content:"";position:absolute;width:42px;height:42px;border-radius:50%;left:34px;top:34px;background:#71f7ff55;border:1px solid #bafaff}.stick.left{left:20px}.stick.right{right:20px}.stick.right:after{background:#ff4fd855;border-color:#ffa6e7}
+    @media(pointer:coarse){#touch{display:block}#mission{display:none}.stats{gap:5px}.stat{min-width:78px}.brand{display:none}#hud{height:64px}}
+    @media(max-width:600px){.rules{grid-template-columns:1fr}.panel{padding:22px}.stats .stat:nth-child(3){display:none}}
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="hud"><div class="brand">NÉBULA <b>SECTOR 7</b></div><div class="stats"><div class="stat"><small>MUESTRAS</small><strong id="score">0/8</strong></div><div class="stat"><small>INTEGRIDAD</small><strong id="hp">100%</strong></div><div class="stat"><small>TIEMPO</small><strong id="time">03:00</strong></div></div></div>
+  <div id="bottom"><div id="mission"><b>OBJETIVO</b> · Recupera las 8 muestras del núcleo antes de que el sector colapse.</div></div>
+  <div id="start"><div class="panel"><div class="eyebrow">TRANSMISIÓN · 03:17</div><h1>NÉBULA 7<i>ESCAPE PROTOCOL</i></h1><p>La estación está desconectada de la red. Una entidad luminosa ha despertado en el núcleo, y tú eres la última unidad capaz de salir con las muestras antes del colapso.</p><div class="rules"><div class="rule"><b>MOVIMIENTO</b>WASD / flechas</div><div class="rule"><b>DISPARO</b>Clic / Espacio</div><div class="rule"><b>IMPULSO</b>Shift / E</div></div><button id="play">INICIAR MISIÓN</button></div></div>
+  <div id="gameover"><div class="panel"><div class="eyebrow" id="endEye">INFORME DE MISIÓN</div><h1 id="endTitle">SECTOR PERDIDO</h1><p id="endText">La estación cayó en silencio.</p><button id="again">REINTENTAR</button></div></div>
+  <div id="touch"><div class="stick left" id="moveStick"></div><div class="stick right" id="fireStick"></div></div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W,H,dpr,playing=false,last=0,keys={},score=0,hp=100,timeLeft=180,shake=0,spawnClock=0,dashClock=0,gameClock=0;
+let player,bullets,enemies,samples,particles,stars=[];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+for(let i=0;i<100;i++)stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.2,a:Math.random()});
+function reset(){player={x:W/2,y:H/2,r:11,vx:0,vy:0,angle:0,inv:0};bullets=[];enemies=[];samples=[];particles=[];score=0;hp=100;timeLeft=180;spawnClock=0;gameClock=0;shake=0;for(let i=0;i<8;i++)placeSample();updateHud()}
+function placeSample(){let x,y,tries=0;do{x=50+Math.random*(W-100);y=100+Math.random*(H-150);tries++}while(Math.hypot(x-player.x,y-player.y)<180&&tries<100);samples.push({x,y,r:10,spin:Math.random()*6})}
+function updateHud(){document.getElementById('score').textContent=score+'/8';document.getElementById('hp').textContent=Math.max(0,Math.ceil(hp))+'%';let m=Math.max(0,Math.ceil(timeLeft));document.getElementById('time').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function end(win){playing=false;document.getElementById('gameover').style.display='grid';document.getElementById('endEye').textContent=win?'EXTRACCIÓN COMPLETADA':'INFORME DE MISIÓN';document.getElementById('endTitle').textContent=win?'DATOS RECUPERADOS':'SECTOR PERDIDO';document.getElementById('endText').textContent=win?'Conseguiste escapar con '+score+' muestras. La humanidad tendrá una oportunidad.':'La estación cayó en silencio, pero el protocolo aún puede ejecutarse otra vez.'}
+function shoot(tx,ty){let a=Math.atan2(ty-player.y,tx-player.x),speed=680;bullets.push({x:player.x+Math.cos(a)*18,y:player.y+Math.sin(a)*18,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:3,life:1})}
+function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=Math.random()*160+40;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:Math.random()*0.6+.35,color})}}
+function start(){reset();playing=true;document.getElementById('start').classList.add('hidden');document.getElementById('gameover').style.display='none';last=performance.now();requestAnimationFrame(loop)}
+document.getElementById('play').onclick=start;document.getElementById('again').onclick=start;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLower()))e.preventedDefault;if(e.key===' '&&playing)shoot(player.x+Math.cos(player.angle)*100,player.y+Math.sin(player.angle)*100);if(e.key.toLower){} });
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointerdown',e=>{if(!playing)return;shoot(e.clientX,e.clientY)});let mouseAim={x:W/2,y:H/2};addEventListener('pointermove',e=>{mouseAim.x=e.clientX;mouseAim.y=e.clientY});
+let move={x:0,y:0},fire={x:0,y:0};function stick(el,vec){let id=null,cx=0,cy=0;el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);let r=el.getBoundingRect();cx=r.left+r.width/2;cy=r.top+r.height/2});el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy)||1;vec.x=dx/l*Math.min(l,42)/42;vec.y=dy/l*Math.min(l,42)/42});el.addEventListener('pointerup',()=>{id=null;vec.x=0;vec.y=0})}stick(document.getElementById('moveStick'),move);stick(document.getElementById('fireStick'),fire);
+function loop(now){if(!playing)return;let dt=Math.min((now-last)/1000,.033);last=now;update(dt);draw();requestAnimationFrame(loop)}
+function update(dt){gameClock+=dt;timeLeft-=dt;if(timeLeft<=0){end(false);return}spawnClock-=dt;dashClock-=dt;player.inv=Math.max(0,player.inv-dt);
+ let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x,my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.y,l=Math.hypot(mx,my)||1;mx/=l;my/=l;if(mx||my){player.vx=mx*210;player.vy=my*210}else{player.vx*=.82;player.vy*=.82}
+ if((keys.shift||keys.e)&&dashClock<=0){player.vx+=mx*520;player.vy+=my*520;dashClock=1.8;burst(player.x,player.y,'#71f7ff',8)}
+ player.x=Math.max(18,Math.min(W-18,player.x+player.vx*dt));player.y=Math.max(82,Math.min(H-18,player.y+player.vy*dt));
+ if(fire.x||fire.y)player.angle=Math.atan2(fire.y,fire.x);else player.angle=Math.atan2(mouseAim.y-player.y,mouseAim.x-player.x);
+ if(fire.x||fire.y){player.fireCd=(player.fireCd||0)-dt;if(player.fireCd<=0){shoot(player.x+fire.x*100,player.y+fire.y*100);player.fireCd=.18}}
+ if(spawnClock<=0){spawnClock=Math.max(.35,1.15-gameClock*.008);let side=Math.floor(Math.random()*4),x=side===0?-20:side===1?W+20:Math.random()*W,y=side===2?-20:side===3?H+20:Math.random()*H;enemies.push({x,y,r:13+Math.random()*8,v:52+Math.random()*38+gameClock*.8,hit:0})}
+ bullets.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt});bullets=bullets.filter(b=>b.life>0&&b.x>-30&&b.x<W+30&&b.y>-30&&b.y<H+30);
+ for(let i=enemies.length-1;i>=0;i--){let e=enemies[i],a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.v*dt;e.y+=Math.sin(a)*e.v*dt;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(player.x-e.x,player.y-e.y)<player.r+e.r&&player.inv<=0){hp-=14;player.inv=.8;shake=12;burst(player.x,player.y,'#ff4fd8',16);e.hit=.1}for(let j=bullets.length-1;j>=0;j--)if(Math.hypot(bullets[j].x-e.x,bullets[j].y-e.y)<e.r+bullets[j].r){burst(e.x,e.y,'#71f7ff',8);bullets.splice(j,1);enemies.splice(i,1);break}}
+ if(hp<=0){end(false);return}
+ for(let i=samples.length-1;i>=0;i--){let s=samples[i];s.spin+=dt*2;if(Math.hypot(player.x-s.x,player.y-s.y)<28){burst(s.x,s.y,'#ffdf70',22);score++;samples.splice(i,1);hp=Math.min(100,hp+8);if(score>=8){end(true);return}}}
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt});particles=particles.filter(p=>p.life>0);updateHud()
+}
+function draw(){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85}ctx.fillStyle='#050816';ctx.fillRect(-20,-20,W+40,H+40);
+ ctx.strokeStyle='#14284a';ctx.lineWidth=1;ctx.globalAlpha=.35;for(let x=(gameClock*8)%80;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=(gameClock*5)%80;y<H;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.globalAlpha=1;
+ stars.forEach(s=>{ctx.globalAlpha=.2+s.a*.45;ctx.fillStyle='#89bfff';ctx.fillRect(s.x*W,s.y*H,s.r,s.r)});ctx.globalAlpha=1;
+ samples.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.spin);ctx.shadowColor='#ffdf70';ctx.shadowBlur=20;ctx.fillStyle='#fff7b0';ctx.beginPath();for(let i=0;i<6;i++){let a=i*Math.PI/3,r=i%2?7:13;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()});
+ bullets.forEach(b=>{ctx.shadowColor='#71f7ff';ctx.shadowBlur=12;ctx.fillStyle='#d9feff';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.28);ctx.fill();ctx.shadowBlur=0});
+ enemies.forEach(e=>{ctx.save();ctx.translate(e.x,e.y);ctx.rotate(gameClock*1.5);ctx.shadowColor='#ff4fd8';ctx.shadowBlur=12;ctx.fillStyle=e.hit?'#fff':'#8c2b89';ctx.beginPath();ctx.moveTo(e.r,0);ctx.lineTo(0,e.r*.7);ctx.lineTo(-e.r*.8,0);ctx.lineTo(-e.r*.35,-e.r*.8);ctx.closePath();ctx.fill();ctx.restore()});
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)});ctx.globalAlpha=1;
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);ctx.shadowColor='#71f7ff';ctx.shadowBlur=player.inv?'25':10;ctx.fillStyle=player.inv>0?'#fff':'#71f7ff';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-10,-10);ctx.lineTo(-6,0);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();ctx.restore();ctx.restore();
+}
+reset();draw();
+</script>
+</body>
+</html>
