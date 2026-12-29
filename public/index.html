@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>Arena Celeste</title>
+  <style>
+    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#5bc8e7;font-family:monospace;touch-action:none}
+    body{display:grid;place-items:center}
+    #game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#78d7ef}
+    canvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+    #controls{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 20px;pointer-events:none}
+    .cluster{display:flex;gap:10px}.btn{width:68px;height:68px;border:3px solid #fff;border-radius:16px;background:rgba(35,82,112,.35);color:#fff;font-size:28px;font-weight:bold;text-shadow:2px 2px #274b68;pointer-events:auto;user-select:none;display:grid;place-items:center}.btn:active,.btn.pressed{background:rgba(255,220,92,.7);transform:translateY(2px)}
+    @media(pointer:coarse),(max-width:760px){#controls{display:flex}}
+  </style>
+</head>
+<body>
+  <div id="game">
+    <canvas id="c" width="960" height="540"></canvas>
+    <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="btn" data-key="ArrowUp">▲</div></div>
+  </div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
+ctx.imageSmoothingEnabled=false;
+const W=960,H=540;
+let keys={};
+const player={x:120,y:300,w:28,h:38,vx:0,vy:0,onGround:false,facing:1};
+const platforms=[{x:0,y:470,w:960,h:70,main:true},{x:150,y:370,w:150,h:24},{x:590,y:330,w:150,h:24}];
+
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w|0,h|0)}
+function drawBackground(){
+  rect(0,0,W,H,'#70cfe9');
+  // static pixel sky: clouds
+  rect(80,82,140,28,'#bceafa');rect(108,66,84,44,'#bceafa');rect(410,115,164,30,'#bceafa');rect(446,96,92,48,'#bceafa');rect(755,68,110,26,'#bceafa');rect(780,50,60,44,'#bceafa');
+  // distant islets
+  rect(52,210,70,10,'#65aeb2');rect(65,220,44,12,'#8ec9a7');rect(790,220,90,12,'#65aeb2');rect(806,232,58,12,'#8ec9a7');
+  // birds
+  rect(305,88,14,4,'#4a91ac');rect(319,92,14,4,'#4a91ac');rect(680,145,12,4,'#4a91ac');rect(692,149,12,4,'#4a91ac');
+}
+function drawPlatform(p){
+  rect(p.x,p.y,p.w,p.h,p.main?'#4ba94d':'#66b64f');
+  rect(p.x,p.y,p.w,8,p.main?'#75d45d':'#95df67');
+  for(let x=p.x+8;x<p.x+p.w-8;x+=20){rect(x,p.y+8,12,5,'#3c8e43');}
+  if(p.main){for(let x=18;x<W;x+=42){rect(x,478,18,3,'#397d3b');rect(x+8,490,26,4,'#397d3b')}}
+  else{rect(p.x+12,p.y+p.h,12,18,'#a88962');rect(p.x+p.w-24,p.y+p.h,10,13,'#a88962')}
+}
+function update(dt){
+  const ax=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
+  if(ax){player.vx+=ax*0.72*dt;player.facing=ax}else player.vx*=Math.pow(.78,dt);
+  player.vx=Math.max(-5,Math.min(5,player.vx));
+  player.vy+=0.48*dt;player.vy=Math.min(12,player.vy);
+  if((keys.ArrowUp||keys.KeyW||keys.Space)&&player.onGround){player.vy=-10.2;player.onGround=false}
+  player.x+=player.vx*dt;
+  player.x=Math.max(0,Math.min(W-player.w,player.x));
+  player.y+=player.vy*dt;player.onGround=false;
+  for(const p of platforms){
+    if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-player.vy*dt<=p.y+5){
+      player.y=p.y-player.h;player.vy=0;player.onGround=true;
+    }
+  }
+  if(player.y>H+80){player.x=120;player.y=300;player.vx=player.vy=0}
+}
+function drawPlayer(){
+  const x=player.x|0,y=player.y|0,f=player.facing;
+  rect(x+5,y+8,18,20,'#f1ad79');rect(x+8,y+4,12,6,'#d88e58');
+  rect(x+3,y+12,4,12,'#f1ad79');rect(x+21,y+12,4,12,'#f1ad79');
+  rect(x+5,y+28,18,7,'#e64e45');rect(x+2,y+35,9,3,'#263552');rect(x+17,y+35,9,3,'#263552');
+  rect(x+7,y+20,14,9,'#50b7dd');rect(f>0?x+18:x+7,y+15,4,4,'#263552');
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);drawBackground();for(const p of platforms)drawPlatform(p);drawPlayer();requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code||e.key))e.prevent.preventDefault()});
+addEventListener('keyup',e=>keys[e.code||e.key]=false);
+for(const b of document.querySelectorAll('.btn')){const k=b.dataset.key;const press=e=>{e.preventDefault();b.classList.add('pressed');keys[k]=true};const release=e=>{e.preventDefault();b.classList.remove('pressed');keys[k]=false};b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('pointerleave',release)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
