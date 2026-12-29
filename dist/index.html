@@ -67,7 +67,7 @@ function drawPlatform(p){
 }
 function update(dt){
   const ax=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
-  if(player.hitLag>0){player.hitLag-=dt;}else if(player.attackTime===0&&player.dashTime===0){if(ax){player.vx+=ax*(player.onGround?0.82:0.58)*dt;player.facing=ax}else player.vx*=Math.pow(player.onGround?.68:.91,dt);} 
+  if(player.hitLag>0){player.hitLag-=dt;}else if(player.attackTime===0&&player.dashTime===0){if(ax){player.vx+=ax*(player.onGround?0.82:0.58)*dt;player.facing=ax}else player.vx=0;} 
   player.vx=Math.max(-7,Math.min(7,player.vx));
   if(player.dashTime>0){player.vx=player.facing*12.5;player.vy*=.78;player.dashTime-=dt;}
   if(player.dashCooldown>0)player.dashCooldown-=dt;
