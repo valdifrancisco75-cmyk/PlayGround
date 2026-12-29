@@ -31,7 +31,7 @@ ctx.imageSmoothingEnabled=false;
 const W=480,H=270;
 canvas.width=W;canvas.height=H;
 let keys={};
-const player={x:64,y:150,w:22,h:30,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,hitLag:0,charge:0,charging:false,ultimate:0,ultimateCooldown:0,energyStored:0,shake:0};
+const player={x:64,y:150,w:22,h:30,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,hitLag:0,actionLock:0,charge:0,charging:false,ultimate:0,ultimateCooldown:0,energyStored:0,shake:0};
 const enemy={x:260,y:205,w:22,h:30,vx:0,vy:0,onGround:false,damage:0,flash:0,hitLag:0,inv:0,ultimateHit:0};
 const blasts=[];
 const particles=[];
@@ -67,18 +67,29 @@ function drawPlatform(p){
 }
 function update(dt){
   const ax=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
-  if(player.hitLag>0){player.hitLag-=dt;}else if(player.attackTime===0&&player.dashTime===0){if(ax){player.vx+=ax*(player.onGround?0.82:0.58)*dt;player.facing=ax}else player.vx=0;} 
+  if(player.hitLag>0)player.hitLag=Math.max(0,player.hitLag-dt);
+  if(player.attackTime>0)player.attackTime=Math.max(0,player.attackTime-dt);
+  if(player.dashTime>0)player.dashTime=Math.max(0,player.dashTime-dt);
+  if(player.ultimate>0)player.ultimate=Math.max(0,player.ultimate-dt);
+
+  const actionBlocked=player.hitLag>0;
+  if(!actionBlocked&&player.attackTime<=0&&player.dashTime<=0&&player.ultimate<=0){
+    if(ax){
+      player.vx+=ax*(player.onGround?0.82:0.58)*dt;
+      player.facing=ax;
+    }else player.vx=0;
+  }
   player.vx=Math.max(-7,Math.min(7,player.vx));
-  if(player.dashTime>0){player.vx=player.facing*12.5;player.vy*=.78;player.dashTime-=dt;}
+  if(player.dashTime>0){player.vx=player.facing*12.5;player.vy*=.78;}
   if(player.dashCooldown>0)player.dashCooldown-=dt;
   if(player.ultimateCooldown>0)player.ultimateCooldown-=dt;
-  if((keys.ShiftLeft||keys.ShiftRight||keys.KeyX)&&player.dashCooldown<=0){player.dashTime=8;player.dashCooldown=120;player.vx=player.facing*12.5;player.vy*=.72;keys.ShiftLeft=keys.ShiftRight=keys.KeyX=false}
+  if((keys.ShiftLeft||keys.ShiftRight||keys.KeyX)&&player.dashCooldown<=0&&!player.ultimate){player.attackTime=0;player.attack=0;player.dashTime=8;player.dashCooldown=120;player.vx=player.facing*12.5;player.vy*=.72;keys.ShiftLeft=keys.ShiftRight=keys.KeyX=false}
   // Ataque definitivo: rayo masivo continuo activado con V
   if((keys.KeyV||keys.Ultimate)&&player.ultimateCooldown<=0&&player.ultimate<=0&&!player.charging){
-    player.ultimate=180;player.ultimateCooldown=420;player.vx=0;player.charge=100;
+    player.attackTime=0;player.attack=0;player.dashTime=0;player.ultimate=180;player.ultimateCooldown=420;player.vx=0;player.charge=100;
   }
   if(player.ultimate>0){
-    player.ultimate-=dt;player.charge=player.ultimate/180*100;
+    player.charge=player.ultimate/180*100;
     player.vx*=.82;player.vy*=.82;
     player.shake=10;
     if(Math.floor(player.ultimate)%3===0){
@@ -104,14 +115,13 @@ function update(dt){
     if(player.charge>=20)blasts.push({x:player.facing>0?player.x+18:player.x-18,y:player.y+8,vx:player.facing*(7+player.charge*0.035),life:55,power:player.charge,facing:player.facing,hit:false});
     player.charging=false;player.charge=0;
   }
-  if((keys.KeyZ||keys.Attack)&&!keys.attackPressed&&player.hitLag<=0&&player.dashTime<=0){
+  if((keys.KeyZ||keys.Attack)&&!keys.attackPressed&&player.hitLag<=0&&player.dashTime<=0&&player.ultimate<=0){
     if(player.comboTime>0&&player.combo<3)player.combo++;else player.combo=1;
     player.attack=player.combo;player.attackTime=player.combo===3?16:14;player.comboTime=38;keys.attackPressed=true;
   }
   if(!(keys.KeyZ||keys.Attack))keys.attackPressed=false;
   if(player.comboTime>0)player.comboTime-=dt;else player.combo=0;
   if(player.attackTime>0){
-    player.attackTime-=dt;
     const activeFrame=player.combo===1?(player.attackTime<10&&player.attackTime>5):player.combo===2?(player.attackTime<9&&player.attackTime>4):(player.attackTime<11&&player.attackTime>5);
     if(activeFrame&&player.attackTime%1<dt&&player.attackTime>0){
       const reach=22+(player.combo*2),hitY=player.y+(player.combo===2?-3:0);
@@ -149,8 +159,15 @@ function update(dt){
     }
   }
   if(player.y>H+80){player.x=64;player.y=150;player.vx=player.vy=0;player.hitLag=0}
+
+  // Limpieza central: nunca puede persistir un estado terminado.
+  if(player.attackTime<=0){player.attack=0}
+  if(player.dashTime<=0){player.dashTime=0}
+  if(player.ultimate<=0){player.ultimate=0;player.charge=0;player.shake=Math.max(0,player.shake-1)}
+  if(player.hitLag<=0){player.hitLag=0}
   const horizontalHeld=!!(keys.ArrowRight||keys.KeyD||keys.ArrowLeft||keys.KeyA);
   if(!horizontalHeld){player.vx=0}
+  if(!((keys.ArrowUp||keys.KeyW||keys.Space)))keys.jumpPressed=false;
   if(enemy.y>H+80||enemy.x<-40||enemy.x>W+40){enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;enemy.damage=0}
 }
 function drawPlayer(){
@@ -248,9 +265,9 @@ function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);up
   if(powerHud)powerHud.textContent=player.ultimate>0?'RAYO MÁXIMO':(player.ultimateCooldown>0?'ULT '+Math.ceil(player.ultimateCooldown/60)+'s':'ULT LISTA');
   requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{if(e.repeat&&['KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key))return;keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyV'].includes(e.code||e.key))e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.code||e.key]=false;if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code||e.key)){player.vx=0}});
-addEventListener('blur',()=>{keys={};player.vx=0});
-for(const b of document.querySelectorAll('.btn')){const k=b.dataset.key;const press=e=>{e.preventDefault();b.classList.add('pressed');keys[k]=true};const release=e=>{e.preventDefault();b.classList.remove('pressed');keys[k]=false;if(k==='ArrowLeft'||k==='ArrowRight'||k==='KeyA'||k==='KeyD')player.vx=0};b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('pointerleave',release)}
+addEventListener('keyup',e=>{keys[e.code||e.key]=false;if(['ArrowLeft','ArrowRight','KeyA','KeyD','ArrowUp','KeyW','Space','KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key)){if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code||e.key))player.vx=0;}});
+addEventListener('blur',()=>{keys={};keys.attackPressed=false;keys.jumpPressed=false;player.vx=0;player.attackTime=0;player.attack=0;player.dashTime=0;player.ultimate=0;player.hitLag=0;player.charging=false;player.charge=0;player.charge=0});
+for(const b of document.querySelectorAll('.btn')){const k=b.dataset.key;const press=e=>{e.preventDefault();b.classList.add('pressed');keys[k]=true};const release=e=>{e.preventDefault();b.classList.remove('pressed');keys[k]=false;if(k==='ArrowLeft'||k==='ArrowRight'||k==='KeyA'||k==='KeyD')player.vx=0;if(k==='KeyZ')keys.attackPressed=false;if(k==='ArrowUp')keys.jumpPressed=false};b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('pointerleave',release)}
 requestAnimationFrame(loop);
 </script>
 </body>
