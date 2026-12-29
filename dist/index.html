@@ -12,6 +12,7 @@
     #controls{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 20px;pointer-events:none}
     #hud{position:absolute;right:12px;top:10px;width:150px;height:14px;border:3px solid #241B3A;background:#7A315E;image-rendering:pixelated}#cooldown{height:100%;width:100%;background:#FFF27A}
     #enemyHud{position:absolute;left:12px;top:10px;width:150px;height:18px;color:#FFF27A;font-size:14px;font-weight:bold;text-shadow:2px 2px #241B3A}
+#energyHud{position:absolute;left:12px;top:34px;width:150px;height:10px;border:2px solid #241B3A;background:#31518A;display:none}#energyFill{height:100%;width:0;background:#F7FEA7}
     .cluster{display:flex;gap:10px}.btn{width:68px;height:68px;border:3px solid #fff;border-radius:16px;background:rgba(35,82,112,.35);color:#fff;font-size:28px;font-weight:bold;text-shadow:2px 2px #274b68;pointer-events:auto;user-select:none;display:grid;place-items:center}.btn:active,.btn.pressed{background:rgba(255,220,92,.7);transform:translateY(2px)}
     @media(pointer:coarse),(max-width:760px){#controls{display:flex}}
   </style>
@@ -20,8 +21,9 @@
   <div id="game">
     <canvas id="c" width="960" height="540"></canvas>
     <div id="enemyHud">RIVAL 0%</div>
+    <div id="energyHud"><div id="energyFill"></div></div>
     <div id="hud"><div id="cooldown"></div></div>
-    <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn" data-key="KeyZ">Z</div><div class="btn" data-key="KeyX">X</div><div class="btn" data-key="ArrowUp">▲</div></div></div>
+    <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn" data-key="KeyZ">Z</div><div class="btn" data-key="KeyX">X</div><div class="btn" data-key="KeyC">C</div><div class="btn" data-key="ArrowUp">▲</div></div></div>
   </div>
 <script>
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
@@ -29,8 +31,9 @@ ctx.imageSmoothingEnabled=false;
 const W=480,H=270;
 canvas.width=W;canvas.height=H;
 let keys={};
-const player={x:64,y:150,w:16,h:22,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0};
+const player={x:64,y:150,w:16,h:22,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,charge:0,charging:false};
 const enemy={x:260,y:213,w:16,h:22,vx:0,vy:0,onGround:false,damage:0,flash:0};
+const blasts=[];
 // Escala de 16 bits: coordenadas y píxeles están definidos en una rejilla baja.
 const platforms=[{x:0,y:235,w:480,h:35,main:true},{x:75,y:185,w:75,h:12},{x:295,y:165,w:75,h:12}];
 
@@ -67,6 +70,12 @@ function update(dt){
   if(player.dashTime>0){player.vx=player.facing*11;player.dashTime-=dt;}
   if(player.dashCooldown>0)player.dashCooldown-=dt;
   if((keys.ShiftLeft||keys.ShiftRight||keys.KeyX)&&player.dashCooldown<=0){player.dashTime=7;player.dashCooldown=120;keys.ShiftLeft=keys.ShiftRight=keys.KeyX=false}
+  const energyKey=keys.KeyC||keys.Energy;
+  if(energyKey){player.charging=true;player.charge=Math.min(100,player.charge+1.25*dt)}
+  else if(player.charging){
+    if(player.charge>=20)blasts.push({x:player.facing>0?player.x+18:player.x-18,y:player.y+8,vx:player.facing*(7+player.charge*0.035),life:55,power:player.charge,facing:player.facing,hit:false});
+    player.charging=false;player.charge=0;
+  }
   if((keys.KeyZ||keys.Attack)&&!keys.attackPressed){
     if(player.comboTime>0&&player.combo<3)player.combo++;else player.combo=1;
     player.attack=player.combo;player.attackTime=12;player.comboTime=32;keys.attackPressed=true;
@@ -93,6 +102,14 @@ function update(dt){
   player.y+=player.vy*dt;player.onGround=false;
   enemy.vy+=0.48*dt;enemy.vy=Math.min(12,enemy.vy);enemy.x+=enemy.vx*dt;enemy.y+=enemy.vy*dt;enemy.vx*=Math.pow(.88,dt);enemy.onGround=false;
   enemy.x=Math.max(0,Math.min(W-enemy.w,enemy.x));
+  for(let i=blasts.length-1;i>=0;i--){
+    const b=blasts[i];b.x+=b.vx*dt;b.life-=dt;
+    if(b.x>0&&b.x<W&&b.y+8>enemy.y&&b.y<enemy.y+enemy.h&&b.x+12>enemy.x&&b.x<enemy.x+enemy.w&&!b.hit){
+      b.hit=true;const damage=5+b.power*0.12;enemy.damage+=damage;
+      enemy.vx=b.facing*(3.5+enemy.damage*0.07+b.power*0.025);enemy.vy=-3.8-enemy.damage*0.025-b.power*0.018;enemy.flash=14;b.life=20;
+    }
+    if(b.life<=0||b.x<-20||b.x>W+20)blasts.splice(i,1);
+  }
   for(const p of platforms){
     if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-player.vy*dt<=p.y+5){
       player.y=p.y-player.h;player.vy=0;player.onGround=true;player.jumps=0;
@@ -113,6 +130,10 @@ function drawPlayer(){
   // Contraste por estado: correr, salto y caída
   if(player.dashTime>0){rect(x-(f*18),y+7,16,4,'#FFF27A');rect(x-(f*10),y+11,12,3,'#55D9FF')}
   if(player.attackTime>0){rect(f>0?x+14:x-8,y+10,8,4,player.combo===2?'#FF8357':'#FFF27A')}
+  if(player.charging){
+    const pulse=(player.frame/5)%2, glow=2+pulse+Math.floor(player.charge/25);
+    rect(f>0?x+13:x-2,y+8,glow,glow,'#F7FEA7');rect(f>0?x+15:x,y+10,glow-1,glow-1,'#55D9FF');
+  }
   rect(x+3,y+5,10,10,'#F8A65D');rect(x+5,y+2,6,3,'#A84E38');
   rect(x+1,y+7,2,6,'#F8A65D');rect(x+13,y+7,2,6,'#F8A65D');
   rect(x+3,y+15,10,5,'#E83B60');rect(x+5,y+11,7,4,'#4CE3FF');
@@ -132,11 +153,20 @@ function drawEnemy(){
   rect(x+3,y+15,10,5,'#8D5CF6');rect(x+5,y+11,7,4,'#FF4F92');
   rect(x+10,y+7,3,3,'#241B3A');rect(x+2,y+20,5,2,'#241B3A');rect(x+9,y+20,5,2,'#241B3A');
 }
+function drawBlasts(){
+  for(const b of blasts){
+    const x=b.x|0,y=b.y|0;
+    rect(x,y,12,8,'#F7FEA7');rect(x+(b.facing>0?4:-4),y+2,14,4,'#55D9FF');
+    rect(x+(b.facing>0?8:2),y+4,10,2,'#FFFFFF');
+  }
+}
 let last=performance.now();
-function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);drawBackground();for(const p of platforms)drawPlatform(p);drawEnemy();drawPlayer();
+function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);drawBackground();for(const p of platforms)drawPlatform(p);drawEnemy();drawBlasts();drawPlayer();
   const charge=1-Math.max(0,player.dashCooldown)/120;
   document.getElementById('cooldown').style.width=(charge*100)+'%';
   document.getElementById('enemyHud').textContent='RIVAL '+Math.floor(enemy.damage)+'%';
+  document.getElementById('energyHud').style.display=player.charging?'block':'none';
+  document.getElementById('energyFill').style.width=player.charge+'%';
   requestAnimationFrame(loop)}
 addEventListener('keydown',e=>{keys[e.code||e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code||e.key))e.prevent.preventDefault()});
 addEventListener('keyup',e=>keys[e.code||e.key]=false);
