@@ -5,25 +5,31 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
   <title>Arena Celeste</title>
   <style>
-    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#241b3a;font-family:monospace;touch-action:none}
-    body{display:grid;place-items:center}
-    #game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#241b3a}
-    canvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block;transform:translateZ(0)}
-    #controls{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 20px;pointer-events:none}
-    #hud{position:absolute;right:12px;top:10px;width:150px;height:14px;border:3px solid #241B3A;background:#7A315E;image-rendering:pixelated}#cooldown{height:100%;width:100%;background:#FFF27A}
-    #enemyHud{position:absolute;left:12px;top:10px;width:150px;height:18px;color:#FFF27A;font-size:14px;font-weight:bold;text-shadow:2px 2px #241B3A}
-#energyHud{position:absolute;left:12px;top:34px;width:150px;height:10px;border:2px solid #241B3A;background:#31518A;display:none}#energyFill{height:100%;width:0;background:#F7FEA7}
-    .cluster{display:flex;gap:10px}.btn{width:68px;height:68px;border:3px solid #fff;border-radius:16px;background:rgba(35,82,112,.35);color:#fff;font-size:28px;font-weight:bold;text-shadow:2px 2px #274b68;pointer-events:auto;user-select:none;display:grid;place-items:center}.btn:active,.btn.pressed{background:rgba(255,220,92,.7);transform:translateY(2px)}
-    @media(pointer:coarse),(max-width:760px){#controls{display:flex}}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#241b3a;font-family:monospace;touch-action:none}body{display:grid;place-items:center}#game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#241b3a}canvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+    #menu,#shop,#collection,#victory{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#4f86b9 0,#2b4e91 42%,#171b45 100%);color:#fff;text-shadow:2px 2px #241b3a;z-index:20}#menu.active,#shop.active,#collection.active,#victory.active{display:flex}.screen{width:min(92vw,760px);height:min(88vh,520px);border:4px solid #fff;border-radius:16px;background:linear-gradient(135deg,rgba(24,40,79,.94),rgba(10,20,49,.96));box-shadow:0 12px 0 rgba(0,0,0,.25),0 0 0 4px #efb62d inset;padding:20px}
+    .title{margin:8px 0 12px;text-align:center;font-size:clamp(24px,5vw,48px);letter-spacing:3px;color:#ffe86b;text-shadow:4px 4px #e34a32,7px 7px #241b3a}.dragon-balls{display:flex;justify-content:center;gap:8px}.ball{width:24px;height:24px;border:3px solid #8d4e19;border-radius:50%;background:#ffac32}.ball:after{content:'★';display:block;color:#d83a29;text-align:center;font-size:12px;line-height:18px}
+    .menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mainBtn,.backBtn,.spinBtn,.card{border:3px solid #fff;border-radius:10px;background:linear-gradient(#4d86bf,#274872);color:#fff;font-family:monospace;font-weight:bold;cursor:pointer;text-shadow:2px 2px #241b3a}.mainBtn{height:120px;font-size:20px}.mainBtn:active,.backBtn:active,.spinBtn:active{transform:translateY(2px)}
+    .topbar{height:42px;display:flex;align-items:center;justify-content:space-between}.coins{border:3px solid #fff;border-radius:20px;background:#594019;padding:8px 14px;color:#ffe86b;font-weight:bold}.backBtn{padding:8px 14px}.shopContent{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.4fr);gap:16px;height:calc(100% - 54px)}
+    .wheelWrap{display:flex;align-items:center;justify-content:center;position:relative}.wheel{width:min(42vw,260px);height:min(42vw,260px);max-width:260px;max-height:260px;border:8px solid #ffe86b;border-radius:50%;background:conic-gradient(#51a88b 0 36%,#55a3df 36% 68%,#b66ad6 68% 84%,#d9a43b 84% 96%,#f2f5ff 96% 100%);box-shadow:0 0 0 5px #7f5422,0 10px 20px #111;transition:transform 3s cubic-bezier(.12,.65,.12,1)}.wheelWrap:before{content:'';position:absolute;top:-2px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:28px solid #fff;z-index:2}.spinInfo{display:flex;flex-direction:column;gap:10px}.rarities{font-size:12px;line-height:1.6;background:rgba(0,0,0,.18);border:2px solid #687ba7;border-radius:8px;padding:10px}.spinBtn{height:62px;font-size:18px;background:linear-gradient(#f2c64b,#d46b23)}
+    #collectionGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:calc(100% - 54px);overflow:auto}.card{min-height:150px;padding:8px;text-align:center;background:rgba(39,72,114,.92)}.card.locked{filter:grayscale(.9);opacity:.55}.card.selected{outline:4px solid #ffe86b}.portrait{width:72px;height:72px;margin:5px auto;background:linear-gradient(#74baff,#21375b);border:3px solid #fff}.portrait.goku:before,.portrait.ss:before,.portrait.blue:before,.portrait.ultra:before{content:'';display:block;width:34px;height:58px;margin:8px auto;background:#e4a05f;box-shadow:-10px 20px 0 #f28a36,10px 20px 0 #f28a36,0 -6px 0 #f3c95a,14px 10px 0 #244a88,-14px 10px 0 #244a88}.portrait.ss:before{box-shadow:-10px 20px 0 #f28a36,10px 20px 0 #f28a36,0 -12px 0 #fff36a,16px 4px 0 #fff36a,-16px 4px 0 #fff36a}.portrait.blue:before{background:#aeeeff;box-shadow:-10px 20px 0 #3159ae,10px 20px 0 #3159ae,0 -12px 0 #55a8ff,16px 4px 0 #55a8ff,-16px 4px 0 #55a8ff}.portrait.ultra:before{background:#cfd4da;box-shadow:-10px 20px 0 #6f7d91,10px 20px 0 #6f7d91,0 -12px 0 #d8d4c7,16px 4px 0 #d8d4c7,-16px 4px 0 #d8d4c7}.cardName{font-size:12px}.rare{font-size:10px;color:#ffe86b}
+    #controls{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 20px;pointer-events:none;z-index:5}#hud{position:absolute;right:12px;top:10px;width:150px;height:14px;border:3px solid #241B3A;background:#7A315E;z-index:4}#cooldown{height:100%;width:100%;background:#FFF27A}#enemyHud{position:absolute;left:12px;top:10px;width:150px;height:18px;color:#FFF27A;font-size:14px;font-weight:bold;text-shadow:2px 2px #241B3A;z-index:4}
+    #energyHud{position:absolute;left:12px;top:34px;width:150px;height:10px;border:2px solid #241B3A;background:#31518A;display:none}#energyFill{height:100%;width:0;background:#F7FEA7}.cluster{display:flex;gap:10px}.btn{width:68px;height:68px;border:3px solid #fff;border-radius:16px;background:rgba(35,82,112,.35);color:#fff;font-size:28px;font-weight:bold;text-shadow:2px 2px #274b68;pointer-events:auto;user-select:none;display:grid;place-items:center}.btn:active,.btn.pressed{background:rgba(255,220,92,.7);transform:translateY(2px)}
+    #hudGroup{display:none}#hudGroup.active{display:block}@media(max-width:760px),(pointer:coarse){#controls{display:flex}.screen{padding:12px}.mainBtn{height:100px}.shopContent{grid-template-columns:1fr 1fr}.wheel{width:190px;height:190px}.rarities{font-size:10px}#collectionGrid{grid-template-columns:repeat(3,1fr)}}
   </style>
 </head>
 <body>
   <div id="game">
     <canvas id="c" width="960" height="540"></canvas>
+    <div id="menu" class="active"><div class="screen"><div class="dragon-balls"><i class="ball"></i><i class="ball"></i><i class="ball"></i><i class="ball"></i><i class="ball"></i></div><h1 class="title">ARENA CELESTE</h1><div class="topbar"><span></span><span class="coins">★ <b id="menuCoins">0</b></span></div><div class="menuGrid"><button class="mainBtn" id="playBtn">COMBATIR</button><button class="mainBtn" id="shopBtn">TIENDA</button><button class="mainBtn" id="collectionBtn">LUCHADORES</button><button class="mainBtn" id="howBtn">CONTROLES</button></div></div></div>
+    <div id="shop"><div class="screen"><div class="topbar"><button class="backBtn" data-back>← MENÚ</button><span class="coins">★ <b id="shopCoins">0</b></span></div><h2 class="title">GACHA CELESTE</h2><div class="shopContent"><div class="wheelWrap"><div class="wheel" id="wheel"></div></div><div class="spinInfo"><div class="rarities"><b>PROBABILIDADES</b><br><span style="color:#8fe6bd">Común 48%</span> · <span style="color:#75c8ff">Rara 30%</span><br><span style="color:#df9cff">Épica 15%</span> · <span style="color:#ffe36b">Legendaria 6%</span><br><span>Ultra Instinto 1%</span></div><button class="spinBtn" id="spinBtn">INVOCAR · 1000 ★</button><div id="gachaResult"></div></div></div></div></div>
+    <div id="collection"><div class="screen"><div class="topbar"><button class="backBtn" data-back>← MENÚ</button><span class="coins">★ <b id="collectionCoins">0</b></span></div><h2 class="title">COLECCIÓN</h2><div id="collectionGrid"></div></div></div>
+    <div id="victory"><div class="screen" style="height:auto;text-align:center"><h2 class="title">¡VICTORIA!</h2><div style="font-size:24px;color:#ffe86b">+50 MONEDAS</div><button class="backBtn" id="victoryBack" style="margin-top:20px">VOLVER</button></div></div>
+    <div id="hudGroup">
     <div id="enemyHud">RIVAL 0%</div><div id="powerHud" style="position:absolute;right:12px;top:30px;color:#FFF27A;font-size:10px;text-shadow:2px 2px #241B3A">ULT LISTA</div>
     <div id="energyHud"><div id="energyFill"></div></div>
     <div id="hud"><div id="cooldown"></div></div>
     <div id="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn" data-key="KeyZ">Z</div><div class="btn" data-key="KeyX">X</div><div class="btn" data-key="KeyC">C</div><div class="btn" data-key="KeyG">G</div><div class="btn" data-key="KeyR">R</div><div class="btn" data-key="KeyT">T</div><div class="btn" data-key="KeyV">V</div><div class="btn" data-key="ArrowUp">▲</div></div></div>
+    </div>
   </div>
 <script>
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
@@ -31,6 +37,26 @@ ctx.imageSmoothingEnabled=false;
 const W=480,H=270;
 canvas.width=W;canvas.height=H;
 let keys={};
+const SAVE='celeste_arena_save_v1';
+const fighters=[
+ {id:'goku',name:'Goku',rare:'Base',className:'goku',min:48,max:100},
+ {id:'ss',name:'Super Saiyajin',rare:'Legendaria',className:'ss',min:84,max:100},
+ {id:'blue',name:'Super Saiyajin Blue',rare:'Ultra rara',className:'blue',min:95,max:100},
+ {id:'ultra',name:'Ultra Instinto',rare:'Ultra Instinto',className:'ultra',min:100,max:100}
+];
+let save={coins:0,unlocked:['goku'],active:'goku'};
+try{const loaded=JSON.parse(localStorage.getItem(SAVE)||'null');if(loaded&&Array.isArray(loaded.unlocked))save={coins:Number(loaded.coins)||0,unlocked:loaded.unlocked,active:loaded.active||'goku'}}catch(e){}
+if(!save.unlocked.includes('goku'))save.unlocked.unshift('goku');
+let gameActive=false,victoryPaid=false,gachaBusy=false;
+function saveGame(){localStorage.setItem(SAVE,JSON.stringify(save));updateCoins()}
+function updateCoins(){for(const id of ['menuCoins','shopCoins','collectionCoins']){const el=document.getElementById(id);if(el)el.textContent=save.coins}}
+function showScreen(id){for(const el of document.querySelectorAll('#menu,#shop,#collection,#victory'))el.classList.remove('active');if(id)document.getElementById(id)?.classList.add('active');document.getElementById('hudGroup').classList.toggle('active',id==='game')}
+function startGame(){showScreen('game');gameActive=true;victoryPaid=false;enemy.damage=0;enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;player.x=64;player.y=150;player.vx=player.vy=0;keys={};}
+function goMenu(){gameActive=false;showScreen('menu');updateCoins()}
+function renderCollection(){const grid=document.getElementById('collectionGrid');grid.innerHTML='';for(const f of fighters){const unlocked=save.unlocked.includes(f.id);const card=document.createElement('button');card.className='card'+(!unlocked?' locked':'')+(save.active===f.id?' selected':'');card.disabled=!unlocked;card.innerHTML=`<div class="portrait ${f.className}"></div><div class="cardName">${f.name}</div><div class="rare">${unlocked?f.rare:'BLOQUEADO'}</div>`;card.onclick=()=>{if(!unlocked)return;save.active=f.id;saveGame();renderCollection()};grid.appendChild(card)}}
+function spinGacha(){if(gachaBusy)return;if(save.coins<1000){document.getElementById('gachaResult').textContent='Necesitas 1000 monedas.';return}save.coins-=1000;saveGame();gachaBusy=true;const r=Math.random()*100;let pool,steps;if(r<48){pool=['goku'];steps=7}else if(r<78){pool=['ss'];steps=10}else if(r<93){pool=['blue'];steps=14}else if(r<99){pool=['ss','blue'];steps=18}else{pool=['ultra'];steps=25}const wheel=document.getElementById('wheel');wheel.style.transform=`rotate(${360*steps+r*3.6}deg)`;setTimeout(()=>{const f=fighters.find(x=>x.id===pool[Math.floor(Math.random()*pool.length)])||fighters[0];const wasNew=!save.unlocked.includes(f.id);if(wasNew)save.unlocked.push(f.id);saveGame();document.getElementById('gachaResult').innerHTML=`<b>${wasNew?'NUEVO':'REPETIDO'}</b><br>${f.name}<br>${f.rare}`;renderCollection();gachaBusy=false},3000)}
+showScreen('menu');updateCoins();renderCollection();
+
 const player={x:64,y:150,w:22,h:30,vx:0,vy:0,onGround:false,facing:1,jumps:0,dashTime:0,dashCooldown:0,frame:0,attack:0,attackTime:0,combo:0,comboTime:0,hitLock:0,hitLag:0,actionLock:0,charge:0,charging:false,burstCooldown:0,genki:0,genkiCooldown:0,ultimate:0,ultimateCooldown:0,transformed:false,transformTime:0,transformCooldown:0,energyStored:0,shake:0};
 const enemy={x:260,y:205,w:22,h:30,vx:0,vy:0,onGround:false,damage:0,flash:0,hitLag:0,inv:0,ultimateHit:0,aiTime:0,action:'idle',actionTime:0,block:0,facing:1,burstCooldown:0,blastCooldown:0};
 const blasts=[];
@@ -238,13 +264,17 @@ function update(dt){
   const horizontalHeld=!!(keys.ArrowRight||keys.KeyD||keys.ArrowLeft||keys.KeyA);
   if(!horizontalHeld){player.vx=0}
   if(!((keys.ArrowUp||keys.KeyW||keys.Space)))keys.jumpPressed=false;
-  if(enemy.y>H+80||enemy.x<-40||enemy.x>W+40){enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;enemy.damage=0}
+  if(!victoryPaid&&(enemy.y>H+80||enemy.x<-40||enemy.x>W+40)){enemy.x=260;enemy.y=213;enemy.vx=enemy.vy=0;enemy.damage=0}
+  if(gameActive&&!victoryPaid&&(enemy.y>H+80||enemy.x<-40||enemy.x>W+40||enemy.damage>=100)){enemy.damage=100;victoryPaid=true;save.coins+=50;saveGame();setTimeout(()=>showScreen('victory'),400)}
+
 }
 function drawPlayer(){
+  const fighter=save.active;
   const x=player.x|0,y=player.y|0,f=player.facing,step=Math.floor(player.frame/6)%2;
   player.frame++;
   const run=Math.abs(player.vx)>1.4&&player.onGround&&player.attackTime<=0;
-  const attack=player.attackTime>0, hair=player.transformed?'#FFF36A':'#F3C95A', outline='#35284A';
+  const ultraMode=fighter==='ultra'; const blueMode=fighter==='blue'; const ssMode=fighter==='ss';
+  const attack=player.attackTime>0, hair=blueMode?'#55A8FF':ultraMode?'#D8D4C7':ssMode?'#FFF36A':(player.transformed?'#FFF36A':'#F3C95A'), outline='#35284A';
   const skin=player.hitLag>0?'#FFF7E8':'#F7B56F';
 
   if(player.transformed||player.ultimate>0){const aura=player.frame%10/2;for(let i=0;i<5;i++){rect(x-10-i*2+aura,y-2+i*5,4,18-i*2,player.transformed?'#FFF27A':'#55D9FF');rect(x+28+i*2-aura,y+i*5,4,18-i*2,player.transformed?'#FFF27A':'#55D9FF')}}
@@ -357,7 +387,7 @@ function drawUltimateBeam(){
   rect(right?x:x,y-5-pulse/4,58,10+pulse/2,'#F7FEA7');rect(right?x:x,y-2,58,4,'#FFFFFF');
   rect(right?x+52:x-6,y-10,14,20,'#55D9FF');rect(right?x+56:x-2,y-6,6,12,'#FFFFFF');
 }
-function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;update(dt);updateEffects(dt);drawBackground();const shake=player.shake>0?(Math.sin(now*.9)*player.shake*.22):0;ctx.save();ctx.translate(shake|0,(Math.cos(now*.7)*Math.max(0,player.shake)*.12)|0);for(const p of platforms)drawPlatform(p);drawEnemy();drawBlasts();drawUltimateBeam();drawPlayer();drawEffects();ctx.restore();
+function loop(now){const dt=Math.min(2,(now-last)/16.667);last=now;if(gameActive){update(dt);updateEffects(dt)}drawBackground();const shake=player.shake>0?(Math.sin(now*.9)*player.shake*.22):0;ctx.save();ctx.translate(shake|0,(Math.cos(now*.7)*Math.max(0,player.shake)*.12)|0);for(const p of platforms)drawPlatform(p);drawEnemy();drawBlasts();drawUltimateBeam();drawPlayer();drawEffects();ctx.restore();
   const charge=1-Math.max(0,player.dashCooldown)/120;
   document.getElementById('cooldown').style.width=(charge*100)+'%';
   document.getElementById('enemyHud').textContent='RIVAL '+Math.floor(enemy.damage)+'%';
@@ -371,6 +401,7 @@ addEventListener('keydown',e=>{if(e.repeat&&['KeyZ','KeyX','KeyC','KeyV'].includ
 addEventListener('keyup',e=>{keys[e.code||e.key]=false;if(['ArrowLeft','ArrowRight','KeyA','KeyD','ArrowUp','KeyW','Space','KeyZ','KeyX','KeyC','KeyV'].includes(e.code||e.key)){if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code||e.key))player.vx=0;}});
 addEventListener('blur',()=>{keys={};keys.attackPressed=false;keys.jumpPressed=false;player.vx=0;player.attackTime=0;player.attack=0;player.dashTime=0;player.ultimate=0;player.hitLag=0;player.charging=false;player.charge=0;player.charge=0});
 for(const b of document.querySelectorAll('.btn')){const k=b.dataset.key;const press=e=>{e.preventDefault();b.classList.add('pressed');keys[k]=true};const release=e=>{e.preventDefault();b.classList.remove('pressed');keys[k]=false;if(k==='ArrowLeft'||k==='ArrowRight'||k==='KeyA'||k==='KeyD')player.vx=0;if(k==='KeyZ')keys.attackPressed=false;if(k==='ArrowUp')keys.jumpPressed=false};b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('pointerleave',release)}
+document.getElementById('playBtn').onclick=startGame;document.getElementById('shopBtn').onclick=()=>showScreen('shop');document.getElementById('collectionBtn').onclick=()=>{renderCollection();showScreen('collection')};document.getElementById('howBtn').onclick=()=>alert('Controles: ← → mover · Z atacar · X dash · C cargar · V rayo · R ráfaga · G esfera · T transformar');document.querySelectorAll('[data-back]').forEach(b=>b.onclick=goMenu);document.getElementById('spinBtn').onclick=spinGacha;document.getElementById('victoryBack').onclick=goMenu;
 requestAnimationFrame(loop);
 </script>
 </body>
